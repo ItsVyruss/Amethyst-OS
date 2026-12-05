@@ -10,9 +10,9 @@
 #   services-offline.reg + ..\Restore-Offline.cmd                - WinRE (no PowerShell) service rollback
 # and a System Restore point.
 #
-# Exit codes: 0 = backup + restore point OK
-#             2 = file backup OK but restore point could NOT be created (shown as an error)
-#             1 = backup failed -> the playbook is halted before any change is made
+# Exit codes: 0 = backup OK (restore point created, or not created and the user chose to continue)
+#             1 = backup failed, or no restore point and the user chose to stop
+#                 -> the playbook is halted before any change is made
 
 # If launched as a 32-bit PowerShell on 64-bit Windows, System Restore (WMI) and DISM calls fail
 # with misleading errors such as 'invalid parameter'. Re-launch in the 64-bit PowerShell.
@@ -170,6 +170,7 @@ if ($critical) {
 # Stand-alone check (read-only unless -TryCreate): C:\AmethystBackup\RestorePoint-Diag.ps1
 $script:AmComponent = 'RestorePoint'
 $rpOk = $false
+$rpReason = $null
 $drive = "$env:SystemDrive\"
 $srKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'
 $oldFreq = (Get-ItemProperty -Path $srKey -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue).SystemRestorePointCreationFrequency
@@ -291,9 +292,13 @@ try {
     # -- 4. Verify ------------------------------------------------------------------------------------
     if (Get-ComputerRestorePoint -ErrorAction SilentlyContinue | Where-Object { $_.Description -eq $label }) {
         Write-AmLog APPLIED "System Restore point created: '$label'"; $rpOk = $true
-    } else { Write-AmLog FAILED 'Creation reported success, but the restore point is not listed by Get-ComputerRestorePoint.' }
+    } else {
+        $rpReason = 'Windows reported success, but the restore point is not listed by Get-ComputerRestorePoint.'
+        Write-AmLog WARN $rpReason
+    }
 } catch {
-    Write-AmLog FAILED "System Restore point could not be created: $(Format-AmError $_)"
+    $rpReason = Format-AmError $_
+    Write-AmLog WARN "System Restore point could not be created: $rpReason"
     Write-AmLog INFO 'The file backup and the WinRE offline rollback (Restore-Offline.cmd) were still created.'
 } finally {
     if ($null -eq $oldFreq) { Remove-ItemProperty -Path $srKey -Name SystemRestorePointCreationFrequency -ErrorAction SilentlyContinue }
@@ -302,4 +307,35 @@ try {
 if (-not $rpOk) { try { Write-AmRestoreDiag } catch { Write-AmLog WARN "Diagnostic failed: $($_.Exception.Message)" } }
 
 [void](Complete-AmRun)
-if ($rpOk) { exit 0 } else { exit 2 }
+
+# No restore point: ASK the user (owner's decision 2026-12-05). AME has no prompt action and runs
+# this with -NonInteractive (no console prompts), so a Windows message box is used.
+#   Yes      -> continue without a restore point (exit 0; WARN lines in the log)
+#   No       -> exit 1 -> PIS.yml halts the playbook. Nothing has been changed yet at this point.
+#   No reply -> after 10 minutes, or when no desktop is available, the playbook continues
+#               (it must never hang invisibly).
+if (-not $rpOk) {
+    $script:AmComponent = 'RestorePoint'
+    $answer = -1
+    if ([Environment]::UserInteractive) {
+        $why = if ($rpReason) { $rpReason } else { 'unknown (see the log)' }
+        if ($why.Length -gt 400) { $why = $why.Substring(0, 400) + '...' }
+        $msg = "Windows could not create a System Restore point.`n`nReason: $why`n`n" +
+               "A file backup of the original settings and the offline rollback (Restore-Offline.cmd) WERE created in $script:AmBackupRoot. " +
+               "Details: Amethyst-Apply.log and RestorePoint-Diag.txt in that folder.`n`n" +
+               "Continue applying Amethyst WITHOUT a restore point?`n`n" +
+               "Yes = continue.   No = stop now (nothing has been changed yet).`n" +
+               "(No answer within 10 minutes = continue.)"
+        try {
+            # 4 = Yes/No, 48 = warning icon, 0x40000 = topmost (stays above the AME Wizard window)
+            $answer = (New-Object -ComObject WScript.Shell).Popup($msg, 600, 'Amethyst - no restore point', 4 + 48 + 0x40000)
+        } catch { Write-AmLog WARN "Could not show the restore point question: $($_.Exception.Message)" }
+    }
+    if ($answer -eq 7) {
+        Write-AmLog FAILED 'No System Restore point, and the user chose to STOP. The playbook is halted; nothing was changed.'
+        exit 1
+    }
+    $how = switch ($answer) { 6 { 'the user chose to continue' } -1 { 'no answer / no desktop - continuing' } default { "dialog result $answer - continuing" } }
+    Write-AmLog WARN "No System Restore point was created; $how. The file backup and the offline rollback exist."
+}
+exit 0
