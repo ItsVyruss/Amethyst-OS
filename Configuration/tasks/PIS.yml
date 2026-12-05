@@ -3,8 +3,9 @@ description: Saves the original system state and creates a System Restore point 
 privilege: TrustedInstaller
 actions:
   - !status: {status: 'Backing up current settings and creating a restore point'}
-  # Backup.ps1 exit codes: 0 = OK, 2 = backup OK but no restore point (error shown, playbook
-  # continues: the file backup + WinRE offline rollback still exist), 1 = backup failed -> halt.
+  # Backup.ps1 exit codes: 0 = OK, 1 = halt. If Windows refuses the restore point, Backup.ps1 shows
+  # a Yes/No window: continue without it (exit 0) or stop (exit 1). The file backup + WinRE offline
+  # rollback exist either way. No answer in 10 minutes = continue.
   # Output and details: %SystemDrive%\AmethystBackup\Amethyst-Apply.log
   - !powerShell:
       command: '& .\Backup.ps1; exit $LASTEXITCODE'
@@ -12,7 +13,7 @@ actions:
       runas: currentUserElevated
       wait: true
       weight: 30
-      handleExitCodes: {1: halt, 2: error}
+      handleExitCodes: {1: halt}
 
   # Per-tweak state BEFORE any change: C:\AmethystBackup\Tweaks-Status-before.csv
   - !powerShell:

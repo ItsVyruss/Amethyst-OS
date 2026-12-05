@@ -228,3 +228,6 @@ Verification: validator 0/0 (39 powerShell actions), all 15 `.ps1` and all 39 YA
 10. Hardware (laptop): `device-powersaving`, `advanced-drivers` and `advanced-system` are each SKIPPED for the battery and sensor items; rotation and brightness still work.
 11. `Restore-Offline.cmd` from WinRE after the Advanced options.
 12. `Measure.ps1` on a non-English Windows VM produces numbers (9.7).
+
+### Cycle 10: restore point failure asks the user (owner decision, 2026-12-05)
+`Backup.ps1` shows a Yes/No window (WScript.Shell Popup, topmost, 10-minute timeout) when Windows refuses the restore point. **Yes** = continue (exit 0, WARN in the log). **No** = stop (exit 1 -> `PIS.yml` halts; nothing has been changed yet). No answer or no desktop = continue, so the run can never hang. AME documents no prompt action, and `!powerShell` runs with -NonInteractive, so a message box is the only way to ask. The cause of the refusal is still open (remaining issue 3). Static review only; requires Windows VM testing.
