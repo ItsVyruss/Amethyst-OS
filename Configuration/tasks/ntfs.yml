@@ -1,5 +1,13 @@
 title: Ntfs
 actions:
-  - !run: {exe: 'fsutil', args: 'behavior set disablecompression 1'}
-  - !run: {exe: 'fsutil', args: 'behavior set encryptpagingfile 0'}
-  - !run: {exe: 'fsutil', args: 'behavior set DisableEncryption 1'}
+  - !status: {status: 'Configuring NTFS behaviour'}
+  # REMOVED: "fsutil behavior set disablecompression 1".
+  # Windows servicing stores component manifests NTFS-compressed (WinSxS\Manifests). With NTFS
+  # compression disabled, cumulative updates fail and Windows can get stuck in an
+  # "Undoing changes" / update-rollback reboot loop. Explicitly restoring the default (0)
+  # also repairs systems where an earlier Amethyst build already set it.
+  - !run: {exe: 'fsutil.exe', args: 'behavior set disablecompression 0', handleExitCodes: {'!0': error}}
+  - !run: {exe: 'fsutil.exe', args: 'behavior set encryptpagingfile 0', handleExitCodes: {'!0': error}}
+  # REMOVED (v1.0.5 audit): "fsutil behavior set disableencryption 1". It disables EFS, so any file
+  # already EFS-encrypted (including by Windows/apps, e.g. some credential and app-data folders)
+  # becomes unreadable, for no performance or RAM benefit. The setting is left as it was.

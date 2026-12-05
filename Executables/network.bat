@@ -1,120 +1,117 @@
 @echo off
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$nic = Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1; if ($null -eq $nic) { Write-Host 'No active physical NIC found.'; exit 1 }; Write-Host ('Using NIC: ' + $nic.Name); $ids = @('ms_lldp','ms_rspndr','ms_lltdio','ms_hyperv','vmware_bridge','ms_msclient','ms_server','ms_tcpip6','ms_implat'); foreach ($id in $ids) { Write-Host ('Disabling: ' + $id); Disable-NetAdapterBinding -Name $nic.Name -ComponentID $id -ErrorAction SilentlyContinue }"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-NetOffloadGlobalSetting -ReceiveSegmentCoalescing Enable -ErrorAction SilentlyContinue"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Set-NetOffloadGlobalSetting -PacketCoalescingFilter Disable -ErrorAction SilentlyContinue"
+setlocal EnableExtensions
+rem ===========================================================================================
+rem  Amethyst network tuning for the active physical Intel / Realtek NIC.
+rem  Changes vs. the original script:
+rem   - *SpeedDuplex is NO LONGER forced to 1 Gbps full duplex. Forcing a fixed speed while the
+rem     switch/router auto-negotiates drops the link or caps 2.5/5/10 GbE adapters.
+rem   - Receive/transmit buffers are NO LONGER lowered to 256 (below the default of most modern
+rem     Intel/Realtek drivers -> packet drops under load).
+rem   - IPv6 (ms_tcpip6) is no longer unbound (Microsoft does not support that; registry.yml now
+rem     sets "prefer IPv4 over IPv6" instead), so IPv6 checksum offload is enabled like IPv4.
+rem   - Hyper-V / VMware bridge protocols stay bound (unbinding breaks bridged VMs on the host).
+rem   - "Client for Microsoft Networks" (ms_msclient) stays bound: unbinding it breaks access to
+rem     every SMB share / NAS / mapped drive. File and printer *sharing* (ms_server) is still unbound.
+rem   - The adapter key is exported to %SystemDrive%\AmethystBackup before it is changed.
+rem   - Exit code 0 = applied or skipped (unsupported NIC), 1 = failure.
+rem  New advanced properties take effect after the reboot at the end of the playbook.
+rem ===========================================================================================
 
+set "BK=%SystemDrive%\AmethystBackup"
+if not exist "%BK%" mkdir "%BK%"
 
-:: Get the active physical NIC description
-for /f "delims=" %%A in ('powershell -NoProfile -Command "(Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | Select-Object -First 1).InterfaceDescription"') do set "nicDesc=%%A"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$nic = Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up' | Select-Object -First 1; if ($null -eq $nic) { Write-Host '[SKIPPED] No active physical NIC found.'; exit 0 }; Write-Host ('Using NIC: ' + $nic.Name); foreach ($id in 'ms_lldp','ms_rspndr','ms_lltdio','ms_server','ms_implat') { $b = Get-NetAdapterBinding -Name $nic.Name -ComponentID $id -ErrorAction SilentlyContinue; if ($null -eq $b) { Write-Host ('[SKIPPED] ' + $id + ' not present') } elseif (-not $b.Enabled) { Write-Host ('[ALREADY] ' + $id) } else { try { Disable-NetAdapterBinding -Name $nic.Name -ComponentID $id -ErrorAction Stop; Write-Host ('[APPLIED] unbound ' + $id) } catch { Write-Host ('[FAILED] ' + $id + ': ' + $_.Exception.Message) } } }"
 
-echo.
-echo NIC: %nicDesc%
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { Set-NetOffloadGlobalSetting -ReceiveSegmentCoalescing Enabled -PacketCoalescingFilter Disabled -ErrorAction Stop; Write-Host '[APPLIED] RSC enabled, packet coalescing filter disabled' } catch { Write-Host ('[SKIPPED] Global offload settings: ' + $_.Exception.Message) }"
 
-
-:: Find the matching driver registry key using DriverDesc
+rem Advanced properties: active WIRED adapter only (NdisPhysicalMedium 14 = 802.3). Wake-on-LAN, EEE,
+rem interrupt moderation etc. are Ethernet properties; Wi-Fi adapters are left alone.
+rem The driver key is found by NetCfgInstanceId = the adapter's InterfaceGuid (2026-12-05 audit).
+rem Matching DriverDesc against InterfaceDescription failed with two identical NICs (Windows
+rem appends " #2" to the description only) or picked the other NIC's key.
+set "nicDesc="
 set "adapterKey="
-
-for /f "delims=" %%K in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}" /s /v DriverDesc 2^>nul ^| findstr /i /c:"HKEY_LOCAL_MACHINE"') do (
-    for /f "tokens=2,*" %%A in ('reg query "%%K" /v DriverDesc 2^>nul ^| findstr /i "DriverDesc"') do (
-        if /i "%%B"=="%nicDesc%" (
-            set "adapterKey=%%K"
-            goto :found
-        )
-    )
+for /f "tokens=1* delims=|" %%A in ('powershell -NoProfile -Command "$n = Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' -and $_.NdisPhysicalMedium -eq 14 } | Select-Object -First 1; if ($n) { $k = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue | Where-Object { $_.GetValue('NetCfgInstanceId') -eq $n.InterfaceGuid } | Select-Object -First 1; $kn = if ($k) { $k.Name } else { 'NOTFOUND' }; $kn + '|' + $n.InterfaceDescription }"') do (
+    set "adapterKey=%%A"
+    set "nicDesc=%%B"
+)
+if not defined nicDesc (
+    echo [SKIPPED] No active wired NIC - advanced properties not changed.
+    exit /b 0
+)
+echo NIC: %nicDesc%
+if "%adapterKey%"=="NOTFOUND" (
+    echo [FAILED] Could not find the driver registry key for the active wired NIC.
+    exit /b 1
+)
+echo Adapter key: %adapterKey%
+reg export "%adapterKey%" "%BK%\nic-adapter-before-amethyst.reg" /y >nul 2>&1
+if errorlevel 1 (
+    echo [FAILED] Could not back up the adapter key - not changing it.
+    exit /b 1
 )
 
-echo.
-echo ERROR: Could not find registry key for active NIC.
-goto :done
+echo %nicDesc% | findstr /i "Realtek" >nul && goto :realtek
+echo %nicDesc% | findstr /i "Intel" >nul && goto :intel
+echo [SKIPPED] Unsupported NIC vendor for advanced tuning: %nicDesc%
+exit /b 0
 
-
-:found
-
-echo.
-echo Adapter registry key:
-echo %adapterKey%
-echo.
-
-
-:: Determine manufacturer
-echo %nicDesc% | findstr /i "Realtek" >nul
-if not errorlevel 1 goto :realtek
-
-echo %nicDesc% | findstr /i "Intel" >nul
-if not errorlevel 1 goto :intel
-
-echo Unsupported NIC manufacturer.
-goto :done
-
+:common
+call :set "*RSS" 1
+call :set "*NumRssQueues" 2
+call :set "*DeviceSleepOnDisconnect" 0
+call :set "*FlowControl" 0
+call :set "*InterruptModeration" 0
+call :set "*IPChecksumOffloadIPv4" 3
+call :set "*TCPChecksumOffloadIPv4" 3
+call :set "*UDPChecksumOffloadIPv4" 3
+call :set "*TCPChecksumOffloadIPv6" 3
+call :set "*UDPChecksumOffloadIPv6" 3
+call :set "*WakeOnMagicPacket" 0
+call :set "*WakeOnPattern" 0
+call :set "*EEE" 0
+call :set "*JumboPacket" 1514
+exit /b 0
 
 :intel
-
-echo Intel key:
-echo %adapterKey%
-
-reg add "%adapterKey%" /v "*SpeedDuplex" /t REG_SZ /d "6" /f
-reg add "%adapterKey%" /v "*RSS" /t REG_SZ /d "1" /f
-reg add "%adapterKey%" /v "*NumRssQueues" /t REG_SZ /d "2" /f
-reg add "%adapterKey%" /v "*ReceiveBuffers" /t REG_SZ /d "256" /f
-reg add "%adapterKey%" /v "*TransmitBuffers" /t REG_SZ /d "256" /f
-reg add "%adapterKey%" /v "*DeviceSleepOnDisconnect" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*FlowControl" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*IPChecksumOffloadIPv4" /t REG_SZ /d "3" /f
-reg add "%adapterKey%" /v "*InterruptModeration" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*TCPChecksumOffloadIPv4" /t REG_SZ /d "3" /f
-reg add "%adapterKey%" /v "*TCPChecksumOffloadIPv6" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*UDPChecksumOffloadIPv4" /t REG_SZ /d "3" /f
-reg add "%adapterKey%" /v "*UDPChecksumOffloadIPv6" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*WakeOnMagicPacket" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*WakeOnPattern" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "SipsEnabled" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "WakeOnFastStartup" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "SSIdleTimeoutMS" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*JumboPacket" /t REG_SZ /d "1514" /f
-reg add "%adapterKey%" /v "*EEE" /t REG_SZ /d "0" /f
+call :common
+call :set "SipsEnabled" 0
+call :set "WakeOnFastStartup" 0
+call :set "SSIdleTimeoutMS" 0
 goto :done
 
 :realtek
-echo Realtek key:
-echo %adapterKey%
-
-reg add "%adapterKey%" /v "*SpeedDuplex" /t REG_SZ /d "6" /f
-reg add "%adapterKey%" /v "*RSS" /t REG_SZ /d "1" /f
-reg add "%adapterKey%" /v "*NumRssQueues" /t REG_SZ /d "2" /f
-reg add "%adapterKey%" /v "*ReceiveBuffers" /t REG_SZ /d "256" /f
-reg add "%adapterKey%" /v "*TransmitBuffers" /t REG_SZ /d "256" /f
-reg add "%adapterKey%" /v "*DeviceSleepOnDisconnect" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*FlowControl" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*IPChecksumOffloadIPv4" /t REG_SZ /d "3" /f
-reg add "%adapterKey%" /v "*InterruptModeration" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*TCPChecksumOffloadIPv4" /t REG_SZ /d "3" /f
-reg add "%adapterKey%" /v "*TCPChecksumOffloadIPv6" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*UDPChecksumOffloadIPv4" /t REG_SZ /d "3" /f
-reg add "%adapterKey%" /v "*UDPChecksumOffloadIPv6" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*WakeOnMagicPacket" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*WakeOnPattern" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "ASPM" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "CLKREQ" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "EEEPlus" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "EnableAspm" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "DynamicLTR" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "EnableGreenEthernet" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "GigaLite" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "PowerDownPll" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "PowerSavingMode" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*SelectiveSuspend" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "EnableGreenEthernet" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "S4WakeOnLan" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "WakeOnLinkChg" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*JumboPacket" /t REG_SZ /d "1514" /f
-reg add "%adapterKey%" /v "*IdleRestriction" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*VMQ" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "VMQSupported" /t REG_SZ /d "0" /f
-reg add "%adapterKey%" /v "*EEE" /t REG_SZ /d "0" /f
-
+call :common
+call :set "EEEPlus" 0
+call :set "EnableGreenEthernet" 0
+call :set "GigaLite" 0
+call :set "PowerSavingMode" 0
+call :set "*SelectiveSuspend" 0
+call :set "S5WakeOnLan" 0
+call :set "S4WakeOnLan" 0
+call :set "WakeOnLinkChg" 0
+call :set "AdvancedEEE" 0
+call :set "ASPM" 0
+call :set "CLKREQ" 0
+call :set "EnableAspm" 0
+call :set "DynamicLTR" 0
+call :set "PowerDownPll" 0
+call :set "*IdleRestriction" 0
+call :set "*VMQ" 0
 goto :done
 
-:done
+rem Only writes properties the driver actually exposes (present in the adapter key),
+rem so no meaningless values are created.
+:set
+reg query "%adapterKey%" /v "%~1" >nul 2>&1
+if errorlevel 1 (
+    echo [SKIPPED] %~1 not supported by this driver
+    exit /b 0
+)
+reg add "%adapterKey%" /v "%~1" /t REG_SZ /d "%~2" /f >nul 2>&1
+if errorlevel 1 (echo [FAILED] %~1 = %~2) else (echo [APPLIED] %~1 = %~2)
+exit /b 0
 
-echo.
-echo done
+:done
+echo Network tuning finished (takes effect after restart).
+exit /b 0

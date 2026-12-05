@@ -13,13 +13,15 @@ function Set-DesktopWallpaper {
     )
 
     if (-not (Test-Path $imagePath)) {
-        Write-Error "Image path does not exist: $imagePath"
-        return
+        Write-Host "[FAILED] Image path does not exist: $imagePath"
+        exit 1
     }
 
-    Get-ChildItem -Path "Registry::HKU" | ForEach-Object {
+    # Real user hives only (skip *_Classes hives, which have no Control Panel key)
+    Get-ChildItem -Path "Registry::HKU" | Where-Object { $_.PSChildName -notlike '*_Classes' } | ForEach-Object {
         $userKey = $_.Name
-        [microsoft.win32.registry]::SetValue("$userKey\Control Panel\Desktop", "WallPaper", $imagePath, [Microsoft.Win32.RegistryValueKind]::String)
+        try { [microsoft.win32.registry]::SetValue("$userKey\Control Panel\Desktop", "WallPaper", $imagePath, [Microsoft.Win32.RegistryValueKind]::String) }
+        catch { Write-Host "[WARN] Could not set wallpaper for $userKey : $($_.Exception.Message)" }
     }
     
     $setwallpapersrc = @"
@@ -53,8 +55,8 @@ function Set-LockScreenWallpaper {
     )
 
     if (!(Test-Path $imagePath)) {
-        Write-Error "Image path does not exist: $imagePath"
-        return
+        Write-Host "[FAILED] Image path does not exist: $imagePath"
+        exit 1
     }
 
     $newImagePath = [System.IO.Path]::GetDirectoryName($imagePath) + '\' + (New-Guid).Guid + [System.IO.Path]::GetExtension($imagePath)
@@ -79,12 +81,17 @@ function Set-LockScreenWallpaper {
     Remove-Item $newImagePath -Force
 }
 
-$path = Get-ChildItem $ImagePath -Force | Select-Object -ExpandProperty FullName
-switch ($Mode) {
-    "Desktop" {
-        Set-DesktopWallpaper -ImagePath $path
+$ErrorActionPreference = 'Stop'
+try {
+    if (-not (Test-Path $ImagePath)) { Write-Host "[FAILED] Image not found: $ImagePath (was the Windows folder copied?)"; exit 1 }
+    $path = Get-ChildItem $ImagePath -Force | Select-Object -ExpandProperty FullName
+    switch ($Mode) {
+        "Desktop"    { Set-DesktopWallpaper -ImagePath $path }
+        "LockScreen" { Set-LockScreenWallpaper -ImagePath $path }
     }
-    "LockScreen" {
-        Set-LockScreenWallpaper -ImagePath $path
-    }
+    Write-Host "[APPLIED] $Mode wallpaper set to $path"
+    exit 0
+} catch {
+    Write-Host "[FAILED] $Mode wallpaper: $($_.Exception.Message)"
+    exit 1
 }

@@ -1,9 +1,12 @@
 title: Wallpaper
 actions:
- - !writeStatus {status: "Copying Files"}
- - !cmd: {exeDir: true, command: 'xcopy "Windows" "%windir%" /E /I /Y'}
+ # Was "!writeStatus {status: ...}" (tag without the trailing colon): an unknown YAML tag, so the
+ # whole task failed to load.
+ - !status: {status: 'Copying Files'}
+ # !cmd does not wait by default; the wallpaper scripts below raced the copy.
+ # xcopy exit codes: 0 = copied, 1 = nothing to copy; anything else is a failure.
+ - !cmd: {exeDir: true, command: 'xcopy "Windows" "%windir%" /E /I /Y', wait: true, handleExitCodes: {'>=2': error}}
 
- # Wallpaper
- - !writeStatus {status: "Applying Wallpaper"}
- - !powerShell: {command: '.\WALLPAPER.ps1 -Mode Desktop -ImagePath "$env:systemroot\Web\Wallpaper\Amethyst\amethyst.jpg"', exeDir: true, runas: currentUserElevated}
- - !powerShell: {command: '.\WALLPAPER.ps1 -Mode LockScreen -ImagePath "$env:systemroot\Web\Wallpaper\Amethyst\amethyst.jpg"', exeDir: true, runas: currentUserElevated}
+ - !status: {status: 'Applying Wallpaper'}
+ - !powerShell: {command: "& .\\Wallpaper.ps1 -Mode Desktop -ImagePath (Join-Path $env:SystemRoot 'Web\\Wallpaper\\Amethyst\\amethyst.jpg'); exit $LASTEXITCODE", exeDir: true, runas: currentUserElevated, wait: true, handleExitCodes: {'!0': error}}
+ - !powerShell: {command: "& .\\Wallpaper.ps1 -Mode LockScreen -ImagePath (Join-Path $env:SystemRoot 'Web\\Wallpaper\\Amethyst\\amethyst.jpg'); exit $LASTEXITCODE", exeDir: true, runas: currentUserElevated, wait: true, handleExitCodes: {'!0': error}}

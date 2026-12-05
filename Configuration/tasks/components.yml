@@ -8,15 +8,26 @@ actions:
   - !taskKill: {name: "MicrosoftEdge*"}
   - !taskKill: {name: "setup", pathContains: "\\Edge"}
   - !taskKill: {name: "msedgewebview2"}
-  - !service: {name: "edgeupdate", operation: delete}
-  - !service: {name: "edgeupdatem", operation: delete}
-  - !service: {name: "MicrosoftEdgeElevationService", operation: delete}
+  # errorAction Log: this service is absent when Edge was already removed (e.g. a re-run).
+  # The Edge Update services (edgeupdate / edgeupdatem), the EdgeUpdate program folder and its
+  # scheduled tasks are KEPT since the 2026-12-05 audit: they are the only update channel of the
+  # WebView2 runtime (security fixes for every app that hosts web content). Edge itself cannot come
+  # back through them: its update registration is removed below and Install{56EB18F8-...} = 0 is the
+  # documented Edge Update policy that blocks installing Edge Stable.
+  - !service: {name: "MicrosoftEdgeElevationService", operation: delete, errorAction: Log}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate', value: 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}', type: REG_DWORD, data: '0'}
 
   - !file: {path: '%SystemDrive%\Users\Public\Desktop\Microsoft Edge.lnk'}
   - !file: {path: '%ProgramData%\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk'}
 
   - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarMigratedBrowserPin', operation: delete}
-  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate'}
+  # Only Microsoft Edge's own update registration ({56EB18F8-...} = Edge Stable) is removed. The whole
+  # EdgeUpdate key was deleted before (2026-12-05 audit): it also holds the WebView2 runtime's
+  # registration (Clients / ClientState {F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}: version and install
+  # path), which apps and the WebView2 loader use to find the runtime -> "WebView2 Runtime not found".
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\ClientState\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'}
+  - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\ClientStateMedium\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'}
   - !registryKey: {path: 'HKCR\CLSID\{1FCBE96C-1697-43AF-9140-2897C7C69767}'}
   - !registryKey: {path: 'HKCR\AppID\{1FCBE96C-1697-43AF-9140-2897C7C69767}'}
   - !registryKey: {path: 'HKCR\Interface\{C9C2B807-7731-4F34-81B7-44FF7779522B}'}
@@ -46,7 +57,6 @@ actions:
   - !registryKey: {path: 'HKCR\ie_to_edge_bho.IEToEdgeBHO.1'}
 
     # Internet Explorer
-  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\Main\EnterpriseMode', value: 'MSEdgePath', operation: delete}
   - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}'}
   - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Internet Explorer\Low Rights\ElevationPolicy\{c9abcf16-8dc2-4a95-bae3-24fd98f2ed29}'}
   - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer\ProtocolExecute\microsoft-edge'}
@@ -64,7 +74,7 @@ actions:
   - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\PreviewHandlers', value: '{3A84F9C2-6164-485C-A7D9-4B27F8AC009E}', operation: delete}
   - !registryValue: {path: 'HKCR\.pdf\ShellEx\{8895b1c6-b41f-4c1c-a562-0d564250836f}', value: '(Default)', operation: delete}
   - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}'}
-  - !registryKey: {path: 'HKU\S-1-5-21-3476428458-2503407758-626446112-1002\SOFTWARE\Microsoft\Active Setup\Installed Components\{9459C573-B17A-45AE-9F64-1857B5D58CEE}'}
+  # (removed: a line that targeted one hard-coded user SID from the author's own PC)
   - !registryKey: {path: 'HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application\Edge'}
   - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\MediaPlayer\ShimInclusionList\msedge.exe'}
   - !registryKey: {path: 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge Update'}
@@ -79,18 +89,35 @@ actions:
     # Removes ActiveX item in open with menu
   - !registryKey: {path: 'HKCR\Applications\iexplore.exe'}
 
-    # Removes ActiveX item in open with menu for XML files
-  - !registryKey: {path: 'HKCR\xmlfile'}
+    # REMOVED: deleting HKCR\xmlfile - it is the default ProgID for .xml files; deleting it left
+    #          .xml files with no handler.
+    # REMOVED: deleting the whole HKLM\SOFTWARE\Microsoft\Internet Explorer key - WinINet/URLMon
+    #          FeatureControl settings and IE version values live there and are read by the
+    #          MSHTML/WebBrowser control (MMC snap-ins, HTML Help, installers, many apps).
     # Removes internet explorer option when setting default browser in settings
-  - !registryKey: {path: 'HKLM\SOFTWARE\Microsoft\Internet Explorer'}
   - !registryValue: {path: 'HKLM\SOFTWARE\RegisteredApplications', value: 'Internet Explorer', operation: delete}
 
-  - !systemPackage: {name: 'Microsoft-Windows-Internet-Browser-Deployment', arch: amd64, language: 'neutral'}
+    # REMOVED: !systemPackage Microsoft-Windows-Internet-Browser-Deployment.
+    #          Removing a package from the component store (CBS) makes later cumulative updates
+    #          fail and roll back ("Undoing changes made to your computer" reboot loops) and breaks
+    #          DISM /RestoreHealth and in-place repair. The IE files/keys in this file are still removed.
 
   - !file: {path: '%SYSTEMDRIVE%\Users\Public\Desktop\Microsoft Edge.lnk'}
   - !file: {path: "%ProgramFiles(x86)%\\Microsoft\\Edge", weight: 10}
-  - !file: {path: "%ProgramFiles(x86)%\\Microsoft\\EdgeUpdate", weight: 10}
-  - !file: {path: "%ProgramFiles(x86)%\\Microsoft\\EdgeCore", weight: 10}
+    # %ProgramFiles(x86)%\Microsoft\EdgeCore is KEPT (2026-12-05 audit): its files are hard links
+    # shared with the WebView2 runtime (EdgeWebView\Application\<ver>), so deleting it freed no space,
+    # and WebView2 updates stage new versions there.
+
+    # Repair: PCs processed by Amethyst v1.0.5 or older lost the WebView2 registration (the whole
+    # EdgeUpdate key was deleted). If it is missing, reinstall the runtime with Microsoft's Evergreen
+    # bootstrapper (Microsoft-signed; checked by Install.ps1). Never fails the playbook (offline PCs):
+    # the result is in Amethyst-Apply.log.
+  - !powerShell:
+      command: "if (Test-Path 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}') { exit 0 }; & .\\Install.ps1 -Name 'WebView2' -Url 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -Arguments '/silent /install' -RequireSigner 'Microsoft Corporation' -TimeoutMinutes 10; exit 0"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 10
 
 
     # ---------- OneDrive
@@ -98,7 +125,8 @@ actions:
   - !taskKill: {name: "OneDriveStandaloneUpdater"}
   - !taskKill: {name: "OneDriveSetup"}
   - !taskKill: {name: "OneDrive*"}
-  - !service: {name: "OneSyncSvc*", operation: delete}
+  # OneSyncSvc is no longer deleted: services.yml disables it reversibly (deleting it here made
+  # the later "change" action in services.yml fail).
 
   - !run: {exeDir: true, exe: "ONEDRIVE.bat", weight: 20}
 
@@ -332,13 +360,7 @@ actions:
   - !file:
     path: "%ProgramW6432%\\PCHealthCheck"
 
-   # ---------- NVIDIA Container --- uses 200MB+ of memory, none of the features are even being used on optimized machines.
-  - !writeStatus: {status: 'Disabling NVIDIA Telemetry'}
-
-  - !run: {exe: 'sc.exe', args: 'stop NvTelemetryContainer'}
-
-  - !run: {exe: 'sc.exe', args: 'config NvTelemetryContainer start= disabled'}
-
-  - !run: {exe: 'sc.exe', args: 'stop NvContainerLocalSystem'}
-
-  - !run: {exe: 'sc.exe', args: 'config NvContainerLocalSystem start= disabled'}
+   # ---------- NVIDIA Container
+   # Moved to services.yml / ServiceList.ps1 (NvTelemetryContainer, NvContainerLocalSystem).
+   # "sc.exe stop/config" returned error 1060 on every PC without these NVIDIA services, which
+   # was reported as a failed feature.

@@ -1,56 +1,97 @@
 title: Services
-description: Modifies Windows services
+description: Configures Windows services and drivers
 privilege: TrustedInstaller
 actions:
-  - !service: {name: 'acpipagr', operation: change, startup: 4}
-  - !service: {name: 'AcpiPmi', operation: change, startup: 4}
-  - !service: {name: 'acpitime', operation: change, startup: 4}
-  - !service: {name: 'bam', operation: change, startup: 4}
-  - !service: {name: 'dam', operation: change, startup: 4}
-  - !service: {name: 'WmiAcpi', operation: change, startup: 4}
-  - !service: {name: 'diagnosticshub.standardcollector.service', operation: change, startup: 4}
-  - !service: {name: 'diagtrack', operation: change, startup: 4}
-  - !service: {name: 'diagsvc', operation: change, startup: 4}
-  - !service: {name: 'dps', operation: change, startup: 4}
-  - !service: {name: 'dusmsvc', operation: change, startup: 4}
-  - !service: {name: 'DSSvc', operation: change, startup: 4}
-  - !service: {name: 'GpuEnergyDrv', operation: change, startup: 4}
-  - !service: {name: 'intelpmt', operation: change, startup: 4}
-  - !service: {name: 'kdnic', operation: change, startup: 4}
-  - !service: {name: 'ndu', operation: change, startup: 4}
-  - !service: {name: 'pcasvc', operation: change, startup: 4}
-  - !service: {name: 'pla', operation: change, startup: 4}
-  - !service: {name: 'PRM', operation: change, startup: 4}
-  - !service: {name: 'svsvc', operation: change, startup: 4}
-  - !service: {name: 'Telemetry', operation: change, startup: 4}
-  - !service: {name: 'troubleshootingsvc', operation: change, startup: 4}
-  - !service: {name: 'WdiServiceHost', operation: change, startup: 4}
-  - !service: {name: 'WdiSystemHost', operation: change, startup: 4}
-  - !service: {name: 'Wecsvc', operation: change, startup: 4}
-  - !service: {name: 'wercplsupport', operation: change, startup: 4}
-  - !service: {name: 'WerSvc', operation: change, startup: 4}
-  - !service: {name: 'wmiApSrv', operation: change, startup: 4}
-  - !service: {name: 'umbus', operation: change, startup: 4}
-  - !service: {name: 'CompositeBus', operation: change, startup: 4}
-  - !service: {name: 'Themes', operation: change, startup: 4}
-  - !service: {name: 'SysMain', operation: change, startup: 4}
-  - !service: {name: 'edgeupdate', operation: change, startup: 4}
-  - !service: {name: 'Spooler', operation: change, startup: 4}
-  - !service: {name: 'SensorService', operation: change, startup: 4}
-  - !service: {name: 'lfsvc', operation: change, startup: 4}
-  - !service: {name: 'lmhosts', operation: change, startup: 4}
-  - !service: {name: 'QWAVE', operation: change, startup: 4} 
-  - !service: {name: 'WSAIFabricSvc', operation: change, startup: 4}
-  - !service: {name: 'BDESVC', operation: change, startup: 4}
-  - !service: {name: 'CldFlt', operation: change, startup: 4}
-  - !service: {name: 'UCPD', operation: change, startup: 4}
-  - !service: {name: 'onesyncsvc', operation: change, startup: 4}
-  - !service: {name: 'ShellHWDetection', operation: change, startup: 4}
-  - !service: {name: 'Beep', operation: change, startup: 4}
-  - !service: {name: 'CloudIdSvc', operation: change, startup: 4}
-  - !service: {name: 'WPCMonSvc', operation: change, startup: 4}
-  - !service: {name: 'MapsBroker', operation: change, startup: 4}
-  - !service: {name: 'CloudBackupRestoreSvc', operation: change, startup: 4}
-  - !service: {name: 'fhsvc', operation: change, startup: 4}
-  - !service: {name: 'semgrsvc', operation: change, startup: 4}
-  - !service: {name: 'wisvc', operation: change, startup: 4}
+  - !status: {status: 'Configuring services'}
+  # The service lists live in Executables\ServiceList.ps1 (single source of truth, also used by
+  # Backup.ps1 for the WinRE offline rollback and by Restore.ps1).
+  # Services.ps1, per service: skips it if absent on this build/hardware, refuses protected or
+  # boot-start (Start=0) entries, skips it if already set, verifies the write, and logs
+  # APPLIED/ALREADY/SKIPPED/FAILED to %SystemDrive%\AmethystBackup\Amethyst-Apply.log.
+  #
+  # Fixes vs. the previous list:
+  #   - edgeupdate / OneSyncSvc were DELETED in components.yml and then "changed" here -> always failed.
+  #   - DiagTrack / dmwappushservice / WpnService were also set (twice) from registry.yml.
+  #   - Build-specific services (WSAIFabricSvc, CloudBackupRestoreSvc) and hardware-specific
+  #     ones (intelpmt, Telemetry, NVIDIA) failed on systems where they do not exist.
+  #   - NVIDIA used "sc.exe stop/config", which fails with 1060 when the service is absent.
+  #   - Low-level ACPI/bus/filter drivers and BitLocker/Themes/CloudId moved to opt-in groups.
+  #   - PRM (Platform Runtime Mechanism) removed entirely.
+  - !powerShell:
+      command: '& .\Services.ps1 -Group Default; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 20
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling print services', option: 'disable-printing'}
+  - !powerShell:
+      option: 'disable-printing'
+      command: '& .\Services.ps1 -Group NoPrinting; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling search indexing', option: 'disable-search-index'}
+  - !powerShell:
+      option: 'disable-search-index'
+      command: '& .\Services.ps1 -Group NoSearchIndex; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling SysMain (advanced)', option: 'advanced-sysmain'}
+  - !powerShell:
+      option: 'advanced-sysmain'
+      command: '& .\Services.ps1 -Group AdvancedSysMain; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling Connected Devices Platform (advanced)', option: 'advanced-cdp'}
+  - !powerShell:
+      option: 'advanced-cdp'
+      command: '& .\Services.ps1 -Group AdvancedCDP; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling low-level drivers (advanced)', option: 'advanced-drivers'}
+  - !powerShell:
+      option: 'advanced-drivers'
+      command: '& .\Services.ps1 -Group AdvancedDrivers; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 10
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling optional services (advanced)', option: 'advanced-services'}
+  - !powerShell:
+      option: 'advanced-services'
+      command: '& .\Services.ps1 -Group AdvancedServices; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 10
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling LAN sharing and discovery (advanced)', option: 'advanced-lan-sharing'}
+  - !powerShell:
+      option: 'advanced-lan-sharing'
+      command: '& .\Services.ps1 -Group NoLanSharing; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling sensor services (advanced)', option: 'advanced-system'}
+  - !powerShell:
+      option: 'advanced-system'
+      command: '& .\Services.ps1 -Group NoSensors; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}

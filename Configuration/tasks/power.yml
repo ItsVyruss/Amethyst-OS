@@ -1,0 +1,18 @@
+title: Power
+description: Power plan and (opt-in) device power-saving tweaks
+actions:
+  - !status: {status: 'Configuring power plan'}
+  # pow.bat existed but was never run. Fixed version: creates/reuses the "Amethyst" plan,
+  # plugged-in (AC) settings only, does not delete the built-in plans. Original plan is saved
+  # by Backup.ps1 and re-activated by Restore.ps1.
+  - !cmd: {exeDir: true, command: 'pow.bat', wait: true, handleExitCodes: {'!0': error}}
+
+  # OPT-IN: device-level power saving off (replaces powersaving.bat, see PowerSaving.ps1).
+  - !status: {status: 'Disabling device power saving (advanced)', option: 'device-powersaving'}
+  - !powerShell:
+      option: 'device-powersaving'
+      command: '& .\PowerSaving.ps1; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 10
+      handleExitCodes: {'!0': error}

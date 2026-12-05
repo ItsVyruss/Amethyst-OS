@@ -1,15 +1,12 @@
 title: Features
 actions:
-  - !writeStatus: {status: 'Disabling Optional Features'}
-
-  # Disable legacy SMB 1.0 support
-  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:SMB1Protocol /NoRestart'}
-
-  # Disable the legacy Telnet client
-  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:TelnetClient /NoRestart'}
-
-  # Disable the legacy TFTP client
-  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:TFTP /NoRestart'}
-
-  # Disable legacy PowerShell 2.0
-  - !run: {exe: 'DISM.exe', args: '/Online /Disable-Feature /FeatureName:MicrosoftWindowsPowerShellV2Root /NoRestart'}
+  - !status: {status: 'Disabling Optional Features'}
+  # SMB 1.0, Telnet client, TFTP client, PowerShell 2.0.
+  # Features.ps1 checks each feature exists on this build (PowerShell 2.0 was removed from recent
+  # 24H2+ builds), treats "restart required" as success and reports every feature individually.
+  - !powerShell:
+      command: '& .\Features.ps1; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 20
+      handleExitCodes: {'!0': error}

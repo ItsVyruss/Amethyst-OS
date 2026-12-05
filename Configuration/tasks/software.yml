@@ -1,17 +1,73 @@
 title: Software
 actions:
-  - !writeStatus: {status: 'Installing Software'}
-  - !writeStatus: {status: 'Installing Visual C++ Redistributable Runtimes'}
-  - !download: {url: 'https://aka.ms/vs/17/release/vc_redist.x64.exe', destination: '%temp%\2015_2022_64.exe', overwrite: true}
-  - !download: {url: 'https://aka.ms/vs/17/release/vc_redist.x86.exe', destination: '%temp%\2015_2022_86.exe', overwrite: true}
-  - !cmd: {command: '"%temp%\2015_2022_64.exe" /quiet', runas: currentUserElevated, wait: true}
-  - !cmd: {command: '"%temp%\2015_2022_86.exe" /quiet', runas: currentUserElevated, wait: true}
-  
-  - !writeStatus: {status: 'Installing 7-Zip'}
-  - !download: {git: 'https://github.com/ip7z/7zip', regex: '^7z.*-x64\.exe$', destination: '%temp%\7Zip.exe', overwrite: true}
-  - !cmd: {command: '"%temp%\7Zip.exe" /S', runas: currentUserElevated, wait: true}
+  # All installs go through Install.ps1: it downloads to %SystemRoot%\Temp\Amethyst (same path
+  # for every account), waits for the installer, and maps "restart required" (3010) /
+  # "already installed" (1638) to success. Any real failure is shown as an error.
+  - !status: {status: 'Installing Visual C++ Redistributable Runtimes'}
+  - !powerShell:
+      command: "& .\\Install.ps1 -Name 'VCRedist_x64' -Url 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -Arguments '/install /quiet /norestart' -SuccessCodes 0,1638,3010 -RequireSigner 'Microsoft Corporation'; exit $LASTEXITCODE"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 20
+      handleExitCodes: {'!0': error}
+  - !powerShell:
+      command: "& .\\Install.ps1 -Name 'VCRedist_x86' -Url 'https://aka.ms/vs/17/release/vc_redist.x86.exe' -Arguments '/install /quiet /norestart' -SuccessCodes 0,1638,3010 -RequireSigner 'Microsoft Corporation'; exit $LASTEXITCODE"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 20
+      handleExitCodes: {'!0': error}
 
-  - !writeStatus: {status: 'Installing Brave', option: 'brave-browser'}
-  - !download: {url: 'https://laptop-updates.brave.com/latest/winx64', destination: '%temp%\BraveSetup.exe', option: 'brave-browser', overwrite: true}
-  - !cmd: {command: '"%temp%\BraveSetup.exe" /silent /install', runas: currentUserElevated, option: 'brave-browser', wait: true}
+  - !status: {status: 'Installing 7-Zip'}
+  - !powerShell:
+      command: "& .\\Install.ps1 -Name '7-Zip' -GitHubRepo 'ip7z/7zip' -AssetRegex '^7z\\d+-x64\\.exe$' -Arguments '/S'; exit $LASTEXITCODE"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 10
+      handleExitCodes: {'!0': error}
 
+  - !status: {status: 'Installing Brave', option: 'brave-browser'}
+  - !powerShell:
+      option: 'brave-browser'
+      command: "& .\\Install.ps1 -Name 'Brave' -Url 'https://laptop-updates.brave.com/latest/winx64' -Arguments '/silent /install' -TimeoutMinutes 20; exit $LASTEXITCODE"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 30
+      handleExitCodes: {'!0': error}
+
+  # Helium and LibreWolf were selectable but had no install actions at all.
+  - !status: {status: 'Installing Helium', option: 'helium-browser'}
+  - !powerShell:
+      option: 'helium-browser'
+      command: "& .\\Install.ps1 -Name 'Helium' -GitHubRepo 'imputnet/helium-windows' -AssetRegex '^helium_.*_x64-installer\\.exe$' -Arguments '--system-level' -TimeoutMinutes 20; exit $LASTEXITCODE"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 30
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Installing LibreWolf', option: 'librewolf-browser'}
+  - !powerShell:
+      option: 'librewolf-browser'
+      command: "& .\\Install.ps1 -Name 'LibreWolf' -GitLabProject '44042130' -AssetRegex '^librewolf-.*-windows-x86_64-setup\\.exe$' -Arguments '/S' -TimeoutMinutes 20; exit $LASTEXITCODE"
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 30
+      handleExitCodes: {'!0': error}
+
+  # Safety gate BEFORE components.yml removes Microsoft Edge: if no other web browser is installed
+  # (download failed, or "Install a Browser" was unticked and none was installed before), the
+  # playbook stops here instead of leaving Windows without any browser. At this point only the
+  # backup, the restore point and the installs above have happened.
+  - !status: {status: 'Checking that a browser other than Edge is installed'}
+  - !powerShell:
+      command: '& .\Check-Browser.ps1; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {1: halt}

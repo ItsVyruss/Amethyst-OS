@@ -2,5 +2,8 @@ title: Taskbar Settings
 description: Show Search as an icon and align taskbar icons left
 privilege: TrustedInstaller
 actions:
-  - !writeStatus: {status: 'Configuring taskbar'}
-  - !cmd: {command: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$search = ''HKCU:\Software\Microsoft\Windows\CurrentVersion\Search''; $advanced = ''HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced''; New-Item -Path $search -Force | Out-Null; New-Item -Path $advanced -Force | Out-Null; New-ItemProperty -Path $search -Name SearchboxTaskbarMode -PropertyType DWord -Value 1 -Force | Out-Null; New-ItemProperty -Path $advanced -Name TaskbarAl -PropertyType DWord -Value 0 -Force | Out-Null"', runas: currentUserElevated, wait: true}
+  - !status: {status: 'Configuring taskbar'}
+  # Was a PowerShell one-liner run as the current user only, with "wait" unset semantics.
+  # Native registry actions apply to every user hive and the default profile.
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search', value: 'SearchboxTaskbarMode', type: REG_DWORD, data: '1'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'TaskbarAl', type: REG_DWORD, data: '0'}

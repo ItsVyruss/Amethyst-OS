@@ -1,13 +1,20 @@
 title: Branding
 actions:
-- !writeStatus: { status: 'Configurating Branding' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'EditionSubVersion', type: REG_SZ, data: 'Amethyst' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'RegisteredOrganization', type: REG_SZ, data: 'Amethyst' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'RegisteredOwner', type: REG_SZ, data: 'Amethyst' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'DisplayVersion', type: REG_SZ, data: 'Amethyst' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Manufacturer', type: REG_SZ, data: 'Amethyst' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Model', type: REG_SZ, data: 'Amethyst' }
-- !registryValue: { path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'SupportURL', type: REG_SZ, data: 'https://discord.gg/p6JH3mMFvZ' }
-- !run: { exe: 'bcdedit', args: '/set {current} description "Amethyst"' }
-- !run: { exe: 'label', args: '%systemdrive% Amethyst' }
-- !powerShell: { command: "if ((Get-CimInstance Win32_ComputerSystem).Name -ne 'Amethyst-PC') { Rename-Computer -NewName 'Amethyst-PC' -Force }", runas: currentUserElevated, wait: true }
+- !status: {status: 'Configuring Branding'}
+- !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'EditionSubVersion', type: REG_SZ, data: 'Amethyst'}
+- !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'RegisteredOrganization', type: REG_SZ, data: 'Amethyst'}
+- !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion', value: 'RegisteredOwner', type: REG_SZ, data: 'Amethyst'}
+# REMOVED: DisplayVersion = 'Amethyst'. DisplayVersion ("24H2", "25H2") is read by Windows Update,
+# feature-update targeting, setup/in-place repair and many installers. Overwriting it breaks
+# servicing and in-place upgrade repair (the main way to recover a damaged install).
+- !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Manufacturer', type: REG_SZ, data: 'Amethyst'}
+- !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'Model', type: REG_SZ, data: 'Amethyst'}
+- !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OEMInformation', value: 'SupportURL', type: REG_SZ, data: 'https://discord.gg/p6JH3mMFvZ'}
+# Boot menu entry name only (original BCD store is exported by Backup.ps1).
+- !run: {exe: 'bcdedit.exe', args: '/set {current} description "Amethyst"', handleExitCodes: {'!0': error}}
+# Volume label. !run does not document environment-variable expansion, so go through cmd.
+- !cmd: {command: 'label %SystemDrive% Amethyst', wait: true, handleExitCodes: {'!0': error}}
+# Computer name. Skipped on domain-joined PCs (renaming breaks the computer account / trust
+# relationship) and on Entra ID (Azure AD) joined PCs (device object and Intune name mismatch).
+# The original name is in AmethystBackup\Original\values.json.
+- !powerShell: {command: "$cs = Get-CimInstance Win32_ComputerSystem; $aad = (& dsregcmd.exe /status 2>$null) -match 'AzureAdJoined\\s*:\\s*YES'; if ($cs.PartOfDomain -or $aad) { Write-Host 'SKIPPED: PC is domain or Entra ID joined, computer name not changed' } elseif ($env:COMPUTERNAME -ne 'Amethyst-PC') { Rename-Computer -NewName 'Amethyst-PC' -Force -ErrorAction Stop; Write-Host 'Computer renamed (takes effect after restart)' } else { Write-Host 'Already named Amethyst-PC' }", runas: currentUserElevated, wait: true, handleExitCodes: {'!0': error}}
