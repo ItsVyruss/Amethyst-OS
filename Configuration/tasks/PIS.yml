@@ -1,6 +1,24 @@
-title: System Restore Point
-description: Enable System Protection and create a restore point
+title: Backup and System Restore Point
+description: Saves the original system state and creates a System Restore point before any change
 privilege: TrustedInstaller
 actions:
-  - !writeStatus: {status: 'Creating System Restore point'}
-  - !cmd: {command: 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "& { Enable-ComputerRestore -Drive C:\; Checkpoint-Computer -Description Amethyst_Restore_Point -RestorePointType MODIFY_SETTINGS }"', runas: currentUserElevated, wait: true}
+  - !status: {status: 'Backing up current settings and creating a restore point'}
+  # Backup.ps1 exit codes: 0 = OK, 2 = backup OK but no restore point (error shown, playbook
+  # continues: the file backup + WinRE offline rollback still exist), 1 = backup failed -> halt.
+  # Output and details: %SystemDrive%\AmethystBackup\Amethyst-Apply.log
+  - !powerShell:
+      command: '& .\Backup.ps1; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 30
+      handleExitCodes: {1: halt, 2: error}
+
+  # Per-tweak state BEFORE any change: C:\AmethystBackup\Tweaks-Status-before.csv
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Status -ReportName before; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}

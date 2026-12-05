@@ -22,33 +22,7 @@ for /f "usebackq delims=" %%a in (`dir /b /a:d "%SystemDrive%\Users"`) do (
 	del /q /f "%SystemDrive%\Users\%%a\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\OneDrive.lnk"
 )
 
-for /f "usebackq delims=" %%a in (`dir /b /a:d "%SystemDrive%\Users"`) do (
-    if not exist "%SystemDrive%\Users\%%a\Desktop" mkdir "%SystemDrive%\Users\%%a\Desktop"
-    if not exist "%SystemDrive%\Users\%%a\Documents" mkdir "%SystemDrive%\Users\%%a\Documents"
-    if not exist "%SystemDrive%\Users\%%a\Pictures" mkdir "%SystemDrive%\Users\%%a\Pictures"
-    if not exist "%SystemDrive%\Users\%%a\Videos" mkdir "%SystemDrive%\Users\%%a\Videos"
-    if not exist "%SystemDrive%\Users\%%a\Music" mkdir "%SystemDrive%\Users\%%a\Music"
-
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Desktop" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Desktop"`) do (echo No|move /-Y "%SystemDrive%\Users\%%a\OneDrive\Desktop\%%b" "%SystemDrive%\Users\%%a\Desktop"))
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Documents" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Documents"`) do (echo No|move /-Y "%SystemDrive%\Users\%%a\OneDrive\Documents\%%b" "%SystemDrive%\Users\%%a\Documents"))
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Pictures" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Pictures"`) do (echo No|move /-Y "%SystemDrive%\Users\%%a\OneDrive\Pictures\%%b" "%SystemDrive%\Users\%%a\Pictures"))
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Videos" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Videos"`) do (echo No|move /-Y "%SystemDrive%\Users\%%a\OneDrive\Videos\%%b" "%SystemDrive%\Users\%%a\Videos"))
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Music" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Music"`) do (echo No|move /-Y "%SystemDrive%\Users\%%a\OneDrive\Music\%%b" "%SystemDrive%\Users\%%a\Music"))
-
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Desktop" dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Desktop" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%SystemDrive%\Users\%%a\OneDrive\Desktop"
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Documents" dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Documents" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%SystemDrive%\Users\%%a\OneDrive\Documents"
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Pictures" dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Pictures" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%SystemDrive%\Users\%%a\OneDrive\Pictures"
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Videos" dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Videos" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%SystemDrive%\Users\%%a\OneDrive\Videos"
-	if exist "%SystemDrive%\Users\%%a\OneDrive\Music" dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive\Music" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%SystemDrive%\Users\%%a\OneDrive\Music"
-
-    del /q /f "%SystemDrive%\Users\%%a\OneDrive\Personal Vault.lnk"
-
-	for /f "usebackq delims=" %%b in (`dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive" ^| findstr /V /X /c:"Desktop" /c:"Documents" /c:"Pictures" /c:"Videos" /c:"Music"`) do (
-        if not exist "%SystemDrive%\Users\%%a\Desktop\OneDriveFiles" mkdir "%SystemDrive%\Users\%%a\Desktop\OneDriveFiles"
-        echo No|move /-Y "%SystemDrive%\Users\%%a\OneDrive\%%b" "%SystemDrive%\Users\%%a\Desktop\OneDriveFiles"
-	)
-	dir /b /a:-s "%SystemDrive%\Users\%%a\OneDrive" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%SystemDrive%\Users\%%a\OneDrive"
-)
+for /f "usebackq delims=" %%a in (`dir /b /a:d "%SystemDrive%\Users"`) do call :MOVEUSER "%%a"
 
 for /f "usebackq delims=" %%e in (`reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager" ^| findstr /i /c:"OneDrive"`) do echo reg delete "%%e" /f & reg delete "%%e" /f
 
@@ -75,3 +49,51 @@ for /f "usebackq delims=" %%e in (`reg query "HKU\%~1\SOFTWARE\Microsoft\Windows
 	echo reg delete "%%e" /f
 	reg delete "%%e" /f
 )
+exit /b 0
+
+:MOVEUSER
+rem Moves one user's files out of %USERPROFILE%\OneDrive back to the local folders that
+rem components.yml points the shell folders to. Never overwrites (move /-Y answered No) and only
+rem removes folders that ended up empty.
+set "U=%SystemDrive%\Users\%~1"
+if not exist "%U%\Desktop" mkdir "%U%\Desktop"
+if not exist "%U%\Documents" mkdir "%U%\Documents"
+if not exist "%U%\Pictures" mkdir "%U%\Pictures"
+if not exist "%U%\Videos" mkdir "%U%\Videos"
+if not exist "%U%\Music" mkdir "%U%\Music"
+if not exist "%U%\OneDrive" exit /b 0
+
+rem SAFETY (2026-12-05 audit): cloud-only OneDrive placeholders (attributes Offline 0x1000,
+rem RecallOnOpen 0x40000, RecallOnDataAccess 0x400000) hold no local data. Moved out of the sync
+rem root after OneDrive is removed, they can never be opened. If any exist, or the check fails,
+rem this user's OneDrive folder is left untouched: local files stay in %USERPROFILE%\OneDrive and
+rem the cloud copies are not affected.
+set "AME_OD=%U%\OneDrive"
+set "CLOUD=ERR"
+for /f %%n in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "@(Get-ChildItem -LiteralPath $env:AME_OD -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { ([int64]$_.Attributes -band 0x441000) -ne 0 }).Count"') do set "CLOUD=%%n"
+if not "%CLOUD%"=="0" (
+	echo [SKIPPED] %U%\OneDrive kept as is: %CLOUD% cloud-only file^(s^), or the check failed. Download them from onedrive.com and move them yourself.
+	>> "%SystemDrive%\AmethystBackup\Amethyst-Apply.log" echo [SKIPPED] [OneDrive] %U%\OneDrive kept as is: %CLOUD% cloud-only file^(s^), or the check failed
+	exit /b 0
+)
+
+if exist "%U%\OneDrive\Desktop" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%U%\OneDrive\Desktop"`) do (echo No|move /-Y "%U%\OneDrive\Desktop\%%b" "%U%\Desktop"))
+if exist "%U%\OneDrive\Documents" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%U%\OneDrive\Documents"`) do (echo No|move /-Y "%U%\OneDrive\Documents\%%b" "%U%\Documents"))
+if exist "%U%\OneDrive\Pictures" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%U%\OneDrive\Pictures"`) do (echo No|move /-Y "%U%\OneDrive\Pictures\%%b" "%U%\Pictures"))
+if exist "%U%\OneDrive\Videos" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%U%\OneDrive\Videos"`) do (echo No|move /-Y "%U%\OneDrive\Videos\%%b" "%U%\Videos"))
+if exist "%U%\OneDrive\Music" (for /f "usebackq delims=" %%b in (`dir /b /a:-s "%U%\OneDrive\Music"`) do (echo No|move /-Y "%U%\OneDrive\Music\%%b" "%U%\Music"))
+
+if exist "%U%\OneDrive\Desktop" dir /b /a:-s "%U%\OneDrive\Desktop" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%U%\OneDrive\Desktop"
+if exist "%U%\OneDrive\Documents" dir /b /a:-s "%U%\OneDrive\Documents" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%U%\OneDrive\Documents"
+if exist "%U%\OneDrive\Pictures" dir /b /a:-s "%U%\OneDrive\Pictures" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%U%\OneDrive\Pictures"
+if exist "%U%\OneDrive\Videos" dir /b /a:-s "%U%\OneDrive\Videos" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%U%\OneDrive\Videos"
+if exist "%U%\OneDrive\Music" dir /b /a:-s "%U%\OneDrive\Music" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%U%\OneDrive\Music"
+
+del /q /f "%U%\OneDrive\Personal Vault.lnk"
+
+for /f "usebackq delims=" %%b in (`dir /b /a:-s "%U%\OneDrive" ^| findstr /V /X /c:"Desktop" /c:"Documents" /c:"Pictures" /c:"Videos" /c:"Music"`) do (
+	if not exist "%U%\Desktop\OneDriveFiles" mkdir "%U%\Desktop\OneDriveFiles"
+	echo No|move /-Y "%U%\OneDrive\%%b" "%U%\Desktop\OneDriveFiles"
+)
+dir /b /a:-s "%U%\OneDrive" | findstr /R /c:"." > NUL 2>&1 || rmdir /q /s "%U%\OneDrive"
+exit /b 0

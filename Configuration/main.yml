@@ -1,7 +1,11 @@
 title: Main
 privilege: trustedInstaller
 actions:
+  # 1. Backup + System Restore point. Halts the playbook if the backup cannot be made.
   - !task: {path: 'tasks\PIS.yml'}
+  # 2. Software needs Internet: install before network.bat (registry.yml) re-binds the NIC,
+  #    and before Edge is removed so a browser is always present.
+  - !task: {path: 'tasks\software.yml'}
   - !task: {path: 'tasks\appx.yml'}
   - !task: {path: 'tasks\branding.yml'}
   - !task: {path: 'tasks\components.yml'}
@@ -11,6 +15,8 @@ actions:
   - !task: {path: 'tasks\wallpaper.yml'}
   - !task: {path: 'tasks\registry.yml'}
   - !task: {path: 'tasks\services.yml'}
-  - !task: {path: 'tasks\software.yml'}
   - !task: {path: 'tasks\scheduled.yml'}
+  - !task: {path: 'tasks\power.yml'}
   - !task: {path: 'tasks\TB.yml'}
+  # Individually reversible catalog tweaks (Tweaks.ps1 + TweakCatalog.ps1) and the final report.
+  - !task: {path: 'tasks\tweaks.yml'}

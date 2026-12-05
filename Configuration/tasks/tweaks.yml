@@ -1,0 +1,149 @@
+title: Tweak catalog
+description: Individually reversible tweaks from Executables\TweakCatalog.ps1
+actions:
+  # Tweaks.ps1 runs as the signed-in user (elevated) so HKCU means that user; -IncludeDefaultProfile
+  # also writes HKCU values to the Default profile for user accounts created later.
+  # Per tweak it checks build / desktop-only / required keys, records the exact original value,
+  # writes, verifies, and logs APPLIED / ALREADY / SKIPPED / FAILED (with the reason) to
+  # C:\AmethystBackup\Amethyst-Apply.log and C:\AmethystBackup\Tweaks\history.csv.
+  # Exit code 1 = at least one tweak failed: AME shows an error, the playbook continues.
+  - !status: {status: 'Applying safe tweaks'}
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Apply -Option core -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 10
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Cleaning up the Start menu', option: 'clean-start'}
+  - !powerShell:
+      option: 'clean-start'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option clean-start -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 5
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Reducing visual effects', option: 'minimal-ui'}
+  - !powerShell:
+      option: 'minimal-ui'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option minimal-ui -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Simplifying File Explorer', option: 'explorer-cleanup'}
+  - !powerShell:
+      option: 'explorer-cleanup'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option explorer-cleanup -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying gaming and input tweaks', option: 'gaming-input'}
+  - !powerShell:
+      option: 'gaming-input'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option gaming-input -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Cleaning up startup', option: 'startup-cleanup'}
+  - !powerShell:
+      option: 'startup-cleanup'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option startup-cleanup -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Disabling Fast Startup', option: 'fast-startup-off'}
+  - !powerShell:
+      option: 'fast-startup-off'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option fast-startup-off; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  # Brave debloat: only when Brave was chosen on the browser page (installed by software.yml).
+  - !status: {status: 'Debloating Brave', option: 'brave-browser'}
+  - !powerShell:
+      option: 'brave-browser'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option brave-browser; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying advanced privacy tweaks', option: 'advanced-privacy'}
+  - !powerShell:
+      option: 'advanced-privacy'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option advanced-privacy -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying advanced system tweaks', option: 'advanced-system'}
+  - !powerShell:
+      option: 'advanced-system'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option advanced-system -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying experimental Start menu tweak', option: 'experimental-start'}
+  - !powerShell:
+      option: 'experimental-start'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option experimental-start; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying experimental timer tweak', option: 'experimental-timer'}
+  - !powerShell:
+      option: 'experimental-timer'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option experimental-timer; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  # One-time cleanup last (DISM component cleanup can take several minutes).
+  - !status: {status: 'Cleaning temporary files and the component store (this can take a while)', option: 'maintenance-cleanup'}
+  - !powerShell:
+      option: 'maintenance-cleanup'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option maintenance-cleanup; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 30
+      handleExitCodes: {'!0': error}
+
+  # Final per-tweak state report: C:\AmethystBackup\Tweaks-Status-after.csv
+  - !status: {status: 'Writing the tweak status report'}
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Status -ReportName after; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}

@@ -41,3 +41,44 @@ actions:
   - !appx: {name: '*Microsoft.BingNews*', type: family}
   - !appx: {name: '*Microsoft.BingWeather*', type: family}
   - !appx: {name: '*Microsoft.MicrosoftStickyNotes*', type: family}
+  # ---- v1.0.5 additions: inbox/promoted apps with no system dependencies ----------------------
+  # Removal is per package family; absent packages are skipped by AME. Reinstall any of them from
+  # the Microsoft Store. NOT removed on purpose: Store, App Installer (winget), Xbox / Gaming
+  # Services / Game Bar, Windows Security, Photos, Notepad, Terminal, Calculator, Snipping Tool,
+  # WebView2, Start/Shell experience packages, VCLibs/UI.Xaml/.NET frameworks.
+  - !appx: {name: 'microsoft.windowscommunicationsapps*', type: family}
+  - !appx: {name: 'Microsoft.BingFinance*', type: family}
+  - !appx: {name: 'Microsoft.BingSports*', type: family}
+  - !appx: {name: 'Microsoft.BingTravel*', type: family}
+  - !appx: {name: 'Microsoft.BingFoodAndDrink*', type: family}
+  - !appx: {name: 'Microsoft.BingHealthAndFitness*', type: family}
+  - !appx: {name: 'Microsoft.BingTranslator*', type: family}
+  - !appx: {name: 'Microsoft.News*', type: family}
+  - !appx: {name: 'Microsoft.MixedReality.Portal*', type: family}
+  - !appx: {name: 'Microsoft.Print3D*', type: family}
+  - !appx: {name: 'Microsoft.MicrosoftJournal*', type: family}
+  - !appx: {name: 'Microsoft.Edge.GameAssist*', type: family}
+  - !appx: {name: '*MicrosoftPCManager*', type: family}
+  # Promoted third-party "suggested" installs (only present when Windows pre-installed them)
+  - !appx: {name: '*king.com*', type: family}
+  - !appx: {name: '*CandyCrush*', type: family}
+  - !appx: {name: '*Facebook*', type: family}
+  - !appx: {name: '*Instagram*', type: family}
+  - !appx: {name: '*TikTok*', type: family}
+  - !appx: {name: '*AmazonVideo.PrimeVideo*', type: family}
+  # ---- Recommended (option 'remove-background-apps', checked by default) --------------------
+  # Apps that keep processes resident at idle on Windows 11 23H2-25H2:
+  #   Widgets      -> Widgets.exe, WidgetService.exe and msedgewebview2 child processes
+  #   CrossDevice  -> CrossDeviceResume.exe / CrossDeviceService.exe (Phone Link "resume")
+  #   Copilot, BingSearch, DevHome, Family -> launch at sign-in or on first use
+  # Kept on purpose: Microsoft Store, Xbox / Gaming Services, Windows Security, Photos,
+  # Notepad, Terminal, Calculator, Snipping Tool, WebView2 runtime.
+  - !status: {status: 'Removing background apps', option: 'remove-background-apps'}
+  - !appx: {name: 'MicrosoftWindows.Client.WebExperience*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'MicrosoftWindows.CrossDevice*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'Microsoft.Copilot*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'Microsoft.Windows.Ai.Copilot.Provider*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'Microsoft.BingSearch*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'Microsoft.Windows.DevHome*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'MicrosoftCorporationII.MicrosoftFamily*', type: family, option: 'remove-background-apps'}
+  - !appx: {name: 'Microsoft.549981C3F5F10*', type: family, option: 'remove-background-apps'}
