@@ -26,7 +26,7 @@ Status: **static validation only**. Nothing was applied on a real or virtual Win
 **Reversibility:** all three are reversible (Toolkit rollback, or Undo). Explorer picks up 1 and 2 after `explorer.exe` restarts or you sign out; 3 takes effect at the next sign-in.
 
 ### Test instructions
-1. **VM snapshot first.** Then import the profile in Amethyst Toolkit and check that the Inspect view lists 6 actions: 3 for Apply and 3 for Undo, with the Undo ones skipped by condition.
+1. **VM snapshot first.** Then import the profile in Amethyst Toolkit and check that the Inspect view lists 8 actions: a status line plus 3 registry values for Apply, and the same for Undo. The Undo ones are skipped by condition.
 2. Apply with **Apply** selected, then sign out and back in.
 3. Check each value:
    ```powershell
