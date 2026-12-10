@@ -1,6 +1,6 @@
-# Amethyst OS v1.0.7 (prepared, not published)
+# Amethyst OS v1.0.7
 
-Status: **static validation only**. It needs your VM test before release. Nothing has been pushed or published.
+Status: **static validation only**. This build was released at the owner's request without a VM test run. Test it in a VM (snapshot first) before using it on a real PC.
 
 ## Main playbook (`dist/Amethyst.OS.apbx`)
 
@@ -23,8 +23,9 @@ Each profile is a separate playbook with Apply/Undo, reversible in Amethyst Tool
 
 | File | Changes |
 |---|---|
-| `Amethyst-Explorer-Startup.apbx` | Turns off File Explorer automatic folder-type discovery. Stops thumbs.db caching on network folders (policy). Startup apps no longer wait for idle (`WaitForIdleState = 0`). |
+| `Amethyst-Explorer-Startup.apbx` | Turns off File Explorer automatic folder-type discovery. Stops thumbs.db caching on network folders (policy). Startup apps no longer wait for idle (`WaitForIdleState = 0`). Broken shortcuts fail at once instead of searching the drive (policy). Optional: icons instead of thumbnails on network folders (policy). |
 | `Amethyst-Gaming-Extras.apbx` | Game Recording and Broadcasting policy off for all accounts. Optional: the controller's Xbox button doesn't open Game Bar. |
+| `Amethyst-Quiet-Desktop.apbx` | No "new app can open this file" prompt, no web lookup for unknown file types, Automatic Maintenance no longer wakes the PC, no search indexing on battery (all Group Policies). Optional: no snap-layout flyout. |
 
 ## Added / modified / removed tweaks
 
@@ -37,6 +38,13 @@ Each profile is a separate playbook with Apply/Undo, reversible in Amethyst Tool
 | WaitForIdleState = 0 | Explorer-Startup profile | **Added** (new profile) |
 | AllowGameDVR = 0 (policy) | Gaming-Extras profile | **Added** (new profile) |
 | UseNexusForGameBarEnabled = 0 | Gaming-Extras profile (optional) | **Added** (new profile) |
+| NoResolveSearch = 1 (policy) | Explorer-Startup profile | **Added** |
+| DisableThumbnailsOnNetworkFolders = 1 (policy) | Explorer-Startup profile (optional) | **Added** |
+| NoNewAppAlert = 1 (policy) | Quiet-Desktop profile | **Added** (new profile) |
+| NoInternetOpenWith = 1 (policy) | Quiet-Desktop profile | **Added** (new profile) |
+| Maintenance WakeUp = 0 (policy) | Quiet-Desktop profile | **Added** (new profile) |
+| PreventIndexOnBattery = 1 (policy) | Quiet-Desktop profile | **Added** (new profile) |
+| EnableSnapAssistFlyout = 0 | Quiet-Desktop profile (optional) | **Added** (new profile) |
 
 ## Compatibility
 Windows 11 24H2 (26100), 25H2 (26200), 26H2 (26300) and 26H1 (28000). The profiles work with AME Wizard and Amethyst Toolkit. They contain only registry actions, so the Toolkit can roll back every change.
@@ -48,4 +56,5 @@ Windows 11 24H2 (26100), 25H2 (26200), 26H2 (26300) and 26H1 (28000). The profil
    - `GlobalUserDisabled` is absent.
 2. Explorer-Startup profile: apply, check, roll back (`profiles/README.md`).
 3. Gaming-Extras profile: apply, check, roll back.
-4. Both profiles together on top of the main playbook, then roll back each one: the other's values stay.
+4. Quiet-Desktop profile: apply, check, roll back.
+5. All three profiles together on top of the main playbook, then roll back each one: the others' values stay.

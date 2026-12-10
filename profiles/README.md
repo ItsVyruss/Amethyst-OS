@@ -22,11 +22,13 @@ Status: **static validation only**. Nothing was applied on a real or virtual Win
 | 1 | `HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell` `FolderType` (REG_SZ) | absent (automatic folder type discovery) | `NotSpecified` | Big mixed folders, such as Downloads, open without the "Working on it..." delay. Explorer no longer samples every file to pick a Pictures/Music/Videos template. | Folders keep the General layout and don't switch to picture or music columns automatically. You can still set it per folder in Properties > Customize. | Consistent community reports ([Windows Latest](https://www.windowslatest.com/2024/03/04/windows-11-can-open-big-folders-in-file-explorer-faster-if-you-turn-off-folder-discovery/), [Neowin](https://www.neowin.net/news/these-two-default-windows-11-features-could-be-making-your-pc-performance-slow/), [Pureinfotech](https://pureinfotech.com/speed-up-folder-browsing-file-explorer-windows-11/)); not a documented Microsoft setting. |
 | 2 | `HKCU\Software\Policies\Microsoft\Windows\Explorer` `DisableThumbsDBOnNetworkFolders` (DWORD) | absent | `1` | No hidden thumbs.db files are written on network shares, so no "file in use" errors when renaming or deleting NAS folders, and less SMB traffic. Network thumbnails still show. | None for local disks. | Documented Group Policy "Turn off the caching of thumbnails in hidden thumbs.db files" ([Microsoft Policy CSP - ADMX_Thumbnails](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-thumbnails)). |
 | 3 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize` `WaitForIdleState` (DWORD) | absent (startup apps wait for idle) | `0` | Startup apps (Run key, Startup folder) start without waiting for the PC to go idle. The main playbook already removes the fixed delay (`StartupDelayInMSec = 0`). | More apps compete for the disk right after sign-in, so a slow HDD may feel busier for a few seconds. | Community-documented ([Windows Latest](https://www.windowslatest.com/2026/11/13/your-pc-isnt-slow-to-start-windows-11-is-quietly-holding-your-apps-back-on-purpose-and-one-tweak-cut-a-users-wait-from-2-5-minutes-to-30-seconds/), [ElevenForum](https://www.elevenforum.com/t/enable-or-disable-delay-of-running-startup-apps-in-windows-11.9144/latest)); not a documented Microsoft setting. Reported gains vary widely. |
+| 4 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` `NoResolveSearch` (DWORD) | absent (searches the drive) | `1` | When a shortcut's target was moved or deleted, Windows no longer searches the whole drive before giving up, a search that can freeze Start or Explorer for seconds. The shortcut fails at once and offers to delete itself. | Shortcuts to moved files are no longer re-pointed automatically. | Group Policy "Do not use the search-based method when resolving shell shortcuts" (Start Menu and Taskbar; [Microsoft TechNet](https://msdn.microsoft.com/en-us/library/cc939469(v=technet.10)), [Policy CSP - ADMX_StartMenu](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-startmenu)). |
+| 5 (optional, unchecked) | `HKCU\Software\Policies\Microsoft\Windows\Explorer` `DisableThumbnailsOnNetworkFolders` (DWORD) | absent | `1` | Explorer no longer reads every image or video over the network to draw thumbnails, so slow NAS or VPN folders browse faster. | Network folders show file-type icons only. | Group Policy "Turn off the display of thumbnails and only display icons on network folders" ([Policy CSP - ADMX_Thumbnails](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-thumbnails)). |
 
-**Reversibility:** all three are reversible (Toolkit rollback, or Undo). Explorer picks up 1 and 2 after `explorer.exe` restarts or you sign out; 3 takes effect at the next sign-in.
+**Reversibility:** all are reversible (Toolkit rollback, or Undo). Explorer picks up 1, 2, 4 and 5 after `explorer.exe` restarts or you sign out; 3 takes effect at the next sign-in.
 
 ### Test instructions
-1. **VM snapshot first.** Then import the profile in Amethyst Toolkit and check that the Inspect view lists 8 actions: a status line plus 3 registry values for Apply, and the same for Undo. The Undo ones are skipped by condition.
+1. **VM snapshot first.** Then import the profile in Amethyst Toolkit and check that the Inspect view lists 12 actions: a status line plus 5 registry values for Apply (one of them optional), and the same for Undo. The Undo ones are skipped by condition.
 2. Apply with **Apply** selected, then sign out and back in.
 3. Check each value:
    ```powershell
@@ -40,7 +42,41 @@ Status: **static validation only**. Nothing was applied on a real or virtual Win
    ```
 4. **Folder speed.** Put about 3,000 mixed files (images, videos, documents) in a folder. Time the first open before and after applying (sign out between runs to clear Explorer's cache). It should open without the green "Working on it..." bar.
 5. **Startup speed.** Add a test entry to the Startup folder (for example a shortcut to `notepad.exe`). Measure the seconds from the desktop appearing to Notepad opening, before and after.
-6. **Rollback.** Toolkit History > Roll back, or run the profile again with Undo. All three values are gone. Other values in the same keys, such as other Explorer policies, are untouched.
+6. **Broken shortcut.** Make a desktop shortcut to a test file, move the file to another folder, then open the shortcut. A "problem with shortcut" message appears at once instead of a search.
+7. **Rollback.** Toolkit History > Roll back, or run the profile again with Undo. All profile values are gone. Other values in the same keys, such as other Explorer policies, are untouched.
+
+---
+
+## Amethyst - Quiet Desktop (`Amethyst-Quiet-Desktop.apbx`)
+
+| # | Location | Windows default | Applied value | Expected benefit | Drawback | Evidence |
+|---|---|---|---|---|---|---|
+| 1 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer` `NoNewAppAlert` (DWORD) | absent (prompt shown) | `1` | No "You have new apps that can open this type of file" prompt after installing an app. The current default app stays. | New apps must be made default in Settings > Apps > Default apps. | Group Policy "Do not show the 'new application installed' notification" (Windows Components > File Explorer; [TenForums](https://www.tenforums.com/tutorials/4171-new-app-installed-notification-enable-disable-windows-10-a.html), [Netwrix](https://docs.netwrix.com/docs/endpointpolicymanager/troubleshooting/startscreentaskbar/windows10disablenotification)). |
+| 2 | `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer` `NoInternetOpenWith` (DWORD) | absent | `1` | Opening a file with an unknown extension no longer asks a Microsoft web service for an app. The local "Open with" list still appears. | No automatic app suggestion for unknown file types. | Group Policy "Turn off Internet File Association service" (Internet Communication Management; in the DISA STIG: [V-15674](https://stigviewer.com/stig/windows_8/2014-01-07/finding/V-15674)). |
+| 3 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance` `WakeUp` (DWORD) | absent (Control Panel setting, usually wake allowed) | `0` | Automatic Maintenance no longer wakes a sleeping PC at night. Maintenance itself (TRIM, component updates, scans) still runs whenever the PC is on and idle. | Maintenance may run while you use the PC instead of at night. It still waits for idle. | Group Policy "Automatic Maintenance WakeUp Policy" ([Policy CSP - ADMX_msched](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-admx-msched), [Microsoft: desktop wakes up unexpectedly](https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/desktop-wakes-up-unexpectedly-from-sleep-hibernation)). The Amethyst power plan already blocks wake timers on AC; this also covers battery and other plans. |
+| 4 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search` `PreventIndexOnBattery` (DWORD) | absent (indexes on battery) | `1` | The search indexer pauses on battery and resumes on AC: less background CPU and disk use on laptops. No effect on desktops or when the Windows Search service is off. | Files added on battery appear in search after plugging in. | Group Policy "Prevent indexing when running on battery power to conserve energy" (Windows Components > Search; [ADMX reference](https://admx-offsec-nl.pages.dev/policy/windows/windows-components/search/prevent-indexing-when-running-on-battery-power-t/), [Winaero](https://winaero.com/disable-search-indexing-battery-windows-10)). |
+| 5 (optional, unchecked) | `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` `EnableSnapAssistFlyout` (DWORD) | absent (on) | `0` | No snap-layout pop-up when the mouse rests on a maximize button. | You use Win+Z or drag to screen edges to snap instead. | The Settings > System > Multitasking switch "Show snap layouts when I hover over a window's maximize button" ([NinjaOne](https://www.ninjaone.com/blog/how-to-enable-or-disable-windows-11-snap-layouts/), [ElevenForum](https://www.elevenforum.com/t/enable-or-disable-snap-layouts-for-maximize-button-in-windows-11.61/post-606034)). |
+
+**Reversibility:** all are reversible (Toolkit rollback, or Undo). Policies 1 to 4 apply at once or after a restart; 5 after Explorer restarts or you sign out.
+
+### Test instructions
+1. **VM snapshot first.** Import the profile and check that Inspect lists 12 actions (6 Apply, 6 Undo). Apply with **Apply**, and optionally tick the snap option.
+2. Check the values:
+   ```powershell
+   Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' NoNewAppAlert
+   ```
+   ```powershell
+   Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' NoInternetOpenWith
+   ```
+   ```powershell
+   Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance' WakeUp
+   ```
+   ```powershell
+   Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' PreventIndexOnBattery
+   ```
+3. Create a file named `test.zzz` and open it. The "Open with" list appears without a Store or web suggestion.
+4. Control Panel > Security and Maintenance > Maintenance shows "Allow scheduled maintenance to wake up my computer" greyed out (managed by policy).
+5. **Rollback.** Toolkit History > Roll back, or Undo. All profile values are gone, and the other Windows Search and Explorer policies that the main playbook set are still there.
 
 ---
 
@@ -84,4 +120,8 @@ Popular tweaks from tweak lists, checked against the requirements (evidence, no 
 | Teredo / IP Helper (`iphlpsvc`) off | Breaks Xbox Live multiplayer and party chat ("Teredo is unable to qualify"). |
 | More services to Manual/Disabled (TrkWks, PcaSvc and so on) | Already covered by the main playbook's service groups. The remaining Automatic services are needed for networking, security, audio, input or updates. |
 | `HKCU\...\BackgroundAccessApplications\GlobalUserDisabled = 1` | It was in the main playbook. It **removed** background work for every Store app (notifications, sync, alarms), so it was taken **out** in 1.0.7 (see the changelog). |
+| "Suggested" notification toggle (`Windows.SystemToast.Suggested`) | Sources disagree about which key the Settings switch uses (`SmartOptOut` vs `Suggested`). Not added, so no key is guessed. |
+| `NoResolveTrack` (tracking-based shortcut resolution off) | Microsoft's old documentation contradicts itself on the effect. Amethyst already sets the link-tracking service (TrkWks) to manual. |
+| `KeyboardDelay` / `KeyboardSpeed` | Windows already defaults to the fastest repeat rate. Undo would have to guess the user's old string value. |
+| Store auto-updates off, Defender CPU limit, reserved storage off | They affect app security updates, security scanning or update reliability. Excluded by your requirements. |
 | Separate "Memory" and "Network" profiles | After removing duplicates and unsupported tweaks, no evidence-backed changes were left for them. Amethyst's existing items already cover RAM (removed background apps, svchost grouping, optional SysMain / Search off). |

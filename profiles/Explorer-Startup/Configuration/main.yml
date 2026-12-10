@@ -1,5 +1,5 @@
 title: Explorer and Startup Responsiveness
-description: Amethyst add-on profile. Every change is one registry value; Undo deletes it (Windows default).
+description: Amethyst add-on profile. Every change is one registry value; Undo deletes it (Windows default). If Undo and the optional checkbox are both selected, the optional write runs first and is then deleted by Undo.
 privilege: trustedInstaller
 actions:
   - !status: {status: 'Applying Explorer and startup responsiveness settings', option: 'apply'}
@@ -26,8 +26,23 @@ actions:
     #    Windows default: value absent (waits).
   - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize', value: 'WaitForIdleState', type: REG_DWORD, data: '0', option: 'apply'}
 
+    # 4. Policy "Do not use the search-based method when resolving shell shortcuts" (User Configuration >
+    #    Administrative Templates > Start Menu and Taskbar). When a shortcut's target was moved or
+    #    deleted, Windows otherwise searches the whole target drive before giving up, which can freeze
+    #    Start / Explorer for many seconds on large or slow drives. With the policy, the shortcut fails
+    #    immediately and offers to delete it. Windows default: absent (searches).
+    #    Drawback: shortcuts to files that were moved are no longer re-pointed automatically.
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoResolveSearch', type: REG_DWORD, data: '1', option: 'apply'}
+
+    # 5. Optional. Policy "Turn off the display of thumbnails and only display icons on network folders"
+    #    (same ADMX_Thumbnails policy set as item 2). Explorer no longer reads every image/video over the
+    #    network to draw thumbnails. Drawback: network folders show file-type icons only. Default: absent.
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\Explorer', value: 'DisableThumbnailsOnNetworkFolders', type: REG_DWORD, data: '1', option: 'no-network-thumbnails'}
+
   # ---- Undo: delete the three values = Windows defaults ---------------------------------------
   - !status: {status: 'Restoring Explorer and startup defaults', option: 'undo'}
   - !registryValue: {path: 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell', value: 'FolderType', operation: delete, errorAction: Log, option: 'undo'}
   - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\Explorer', value: 'DisableThumbsDBOnNetworkFolders', operation: delete, errorAction: Log, option: 'undo'}
   - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize', value: 'WaitForIdleState', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoResolveSearch', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\Explorer', value: 'DisableThumbnailsOnNetworkFolders', operation: delete, errorAction: Log, option: 'undo'}
