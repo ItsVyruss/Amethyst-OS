@@ -11,4 +11,9 @@ Amethyst OS Does NOT Require a Windows reinstall, it applies our tweaks to your 
 - Choose Brave Browser (More options soon!)
 - Restart when it's done.
 
-<img width="695" height="482" alt="image" src="https://github.com/user-attachments/assets/d8bfb2d2-9765-42cd-b9ef-4d4bef44422e" />
+# Power plan only
+Want just the Amethyst power plan without the full playbook? Amethyst OS already includes it, so this is only for PCs where you do not apply the playbook.
+- Download [tools/Apply-AmethystPowerPlan.ps1](tools/Apply-AmethystPowerPlan.ps1).
+- Open PowerShell as Administrator in the download folder and run: `powershell -ExecutionPolicy Bypass -File .\Apply-AmethystPowerPlan.ps1`
+- Plugged-in settings only (highest CPU clocks, no core parking, no USB/PCIe power saving, no sleep). Battery settings and the built-in plans are left alone.
+- Undo: `powercfg /setactive SCHEME_BALANCED`, then `powercfg /delete 11111111-1111-1111-1111-111111111111`.

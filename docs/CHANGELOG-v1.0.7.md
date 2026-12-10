@@ -1,6 +1,6 @@
 # Amethyst OS v1.0.7
 
-Status: **static validation only**. This build was released at the owner's request without a VM test run. Test it in a VM (snapshot first) before using it on a real PC.
+Status: passed static validation and was tested by the owner in a VM; the standalone power plan script (`tools/Apply-AmethystPowerPlan.ps1`) was also tested on a real PC.
 
 ## Main playbook (`dist/Amethyst.OS.apbx`)
 
