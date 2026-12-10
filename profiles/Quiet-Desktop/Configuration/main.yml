@@ -1,0 +1,43 @@
+title: Quiet Desktop
+description: Amethyst add-on profile. Every change is one registry value; Undo deletes it (Windows default). If Undo and the optional checkbox are both selected, the optional write runs first and is then deleted by Undo.
+privilege: trustedInstaller
+actions:
+  - !status: {status: 'Applying quiet desktop settings', option: 'apply'}
+
+    # 1. Policy "Do not show the 'new application installed' notification" (Administrative Templates >
+    #    Windows Components > File Explorer). Stops the "You have new apps that can open this type of
+    #    file" prompt after installing an app; the existing default app stays the default.
+    #    Default: absent (prompt shown). Drawback: new apps must be made default in Settings > Apps.
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer', value: 'NoNewAppAlert', type: REG_DWORD, data: '1', option: 'apply'}
+
+    # 2. Policy "Turn off Internet File Association service" (System > Internet Communication
+    #    Management; also in the DISA STIG). Opening a file with an unknown extension no longer asks a
+    #    Microsoft web service for a matching app; the local "Open with" list still appears.
+    #    Default: absent (web lookup offered).
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoInternetOpenWith', type: REG_DWORD, data: '1', option: 'apply'}
+
+    # 3. Policy "Automatic Maintenance WakeUp Policy" = Disabled (Windows Components > Maintenance
+    #    Scheduler; Microsoft Policy CSP ADMX_msched). Maintenance (defrag/TRIM, updates of system
+    #    components, Defender scans) still runs whenever the PC is on and idle; it just no longer wakes a
+    #    sleeping PC at night. Default: absent (Control Panel setting decides, usually wake allowed).
+    #    The Amethyst power plan already blocks wake timers on AC; this also covers battery and other
+    #    power plans.
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance', value: 'WakeUp', type: REG_DWORD, data: '0', option: 'apply'}
+
+    # 4. Policy "Prevent indexing when running on battery power to conserve energy" (Windows
+    #    Components > Search). The indexer pauses on battery and resumes on AC. No effect on desktops or
+    #    when the Windows Search service is disabled. Default: absent (indexes on battery).
+    #    Drawback: files added while on battery show up in search after the PC is plugged in.
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', value: 'PreventIndexOnBattery', type: REG_DWORD, data: '1', option: 'apply'}
+
+    # 5. Optional. Settings > System > Multitasking > "Show snap layouts when I hover over a window's
+    #    maximize button" off. Default: absent (on). Takes effect after Explorer restarts / sign-in.
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'EnableSnapAssistFlyout', type: REG_DWORD, data: '0', option: 'no-snap-flyout'}
+
+  # ---- Undo: delete the values = Windows defaults ---------------------------------------------
+  - !status: {status: 'Restoring quiet desktop defaults', option: 'undo'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer', value: 'NoNewAppAlert', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', value: 'NoInternetOpenWith', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance', value: 'WakeUp', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', value: 'PreventIndexOnBattery', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', value: 'EnableSnapAssistFlyout', operation: delete, errorAction: Log, option: 'undo'}

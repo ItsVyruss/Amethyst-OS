@@ -234,9 +234,14 @@ actions:
   - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy', value: '04', type: REG_DWORD, data: '0'}
   - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy', value: '01', type: REG_DWORD, data: '0'}
 
-    # Disable Background Apps
-  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications', value: 'GlobalUserDisabled', type: REG_DWORD, data: '1'}
-  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'BackgroundAppGlobalToggle', type: REG_DWORD, data: '0'}
+    # REMOVED (2026-12-10 audit): GlobalUserDisabled = 1 / Search\BackgroundAppGlobalToggle = 0.
+    # The Windows 10 global "Let apps run in the background" switch, still honoured by Windows 11: it
+    # blocked background work for EVERY Store app (Phone Link, mail/calendar sync, alarms, WhatsApp
+    # and Teams notifications), the same breakage removed with the LetAppsRunInBackground policy in
+    # v1.0.6 (audit 9.4). Background-heavy apps are removed by 'remove-background-apps' instead.
+    # Deleted = Windows default (per-app choice in Settings), which also repairs earlier builds.
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications', value: 'GlobalUserDisabled', operation: delete, errorAction: Log}
+  - !registryValue: {path: 'HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search', value: 'BackgroundAppGlobalToggle', operation: delete, errorAction: Log}
 
     # Disable RSoP Logging
   - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System', value: 'RSoPLogging', type: REG_DWORD, data: '0'}

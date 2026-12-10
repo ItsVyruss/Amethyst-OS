@@ -37,6 +37,14 @@ call :ac SUB_PROCESSOR PERFINCTHRESHOLD 10
 call :ac SUB_PROCESSOR CPMINCORES 100
 call :ac SUB_PROCESSOR PROCTHROTTLEMIN 100
 call :ac SUB_PROCESSOR PROCTHROTTLEMAX 100
+rem -- Highest clocks: turbo/boost "Aggressive" (2), boost policy 100%%, and Energy Performance
+rem    Preference 0 = maximum performance for P-cores (PERFEPP) and E-cores (PERFEPP1). EPP is what
+rem    Intel Speed Shift (HWP) and AMD CPPC actually follow; without it the CPU firmware still picks
+rem    lower clocks even at 100%% minimum state. Plugged in (AC) only.
+call :ac SUB_PROCESSOR PERFBOOSTMODE 2
+call :ac SUB_PROCESSOR PERFBOOSTPOL 100
+call :ac SUB_PROCESSOR PERFEPP 0
+call :ac SUB_PROCESSOR PERFEPP1 0
 rem -- USB selective suspend off, USB hub selective suspend timeout 0
 call :ac 2a737441-1930-4402-8d77-b2bebba308a3 48e6b7a6-50f5-4782-a5d4-53bb8f07e226 0
 call :ac 2a737441-1930-4402-8d77-b2bebba308a3 0853a681-27c8-4100-a2fd-82013e970683 50
