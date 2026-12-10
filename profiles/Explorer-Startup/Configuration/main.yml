@@ -1,0 +1,33 @@
+title: Explorer and Startup Responsiveness
+description: Amethyst add-on profile. Every change is one registry value; Undo deletes it (Windows default).
+privilege: trustedInstaller
+actions:
+  - !status: {status: 'Applying Explorer and startup responsiveness settings', option: 'apply'}
+
+    # 1. File Explorer automatic folder type discovery OFF.
+    #    Explorer samples the files of every folder to pick a template (General / Documents / Pictures /
+    #    Music / Videos). In large mixed folders (Downloads) this is the slow "Working on it..." bar.
+    #    NotSpecified = treat every folder as General items. Windows default: value absent.
+    #    Drawback: folders no longer switch to the Pictures/Music column layout automatically (can
+    #    still be set per folder in Properties > Customize). Takes effect after Explorer restarts.
+  - !registryValue: {path: 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell', value: 'FolderType', type: REG_SZ, data: 'NotSpecified', option: 'apply'}
+
+    # 2. Policy "Turn off the caching of thumbnails in hidden thumbs.db files" (User Configuration >
+    #    Administrative Templates > Windows Components > File Explorer; Microsoft Policy CSP
+    #    ADMX_Thumbnails). Explorer no longer creates/reads/writes thumbs.db on network folders:
+    #    avoids "file in use" when deleting/renaming folders on a NAS and extra SMB traffic.
+    #    Thumbnails of network files are still shown (generated locally). Windows default: absent.
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\Explorer', value: 'DisableThumbsDBOnNetworkFolders', type: REG_DWORD, data: '1', option: 'apply'}
+
+    # 3. Startup apps without the idle wait (Windows 11 24H2+). Explorer holds Run-key / Startup-folder
+    #    apps back until the system is idle (WaitForIdleState). The main playbook already sets
+    #    StartupDelayInMSec = 0 (catalog tweak startup-no-delay); this removes the second gate.
+    #    Not a documented Microsoft setting; launch order only changes, not app start-up work.
+    #    Windows default: value absent (waits).
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize', value: 'WaitForIdleState', type: REG_DWORD, data: '0', option: 'apply'}
+
+  # ---- Undo: delete the three values = Windows defaults ---------------------------------------
+  - !status: {status: 'Restoring Explorer and startup defaults', option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell', value: 'FolderType', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Policies\Microsoft\Windows\Explorer', value: 'DisableThumbsDBOnNetworkFolders', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize', value: 'WaitForIdleState', operation: delete, errorAction: Log, option: 'undo'}

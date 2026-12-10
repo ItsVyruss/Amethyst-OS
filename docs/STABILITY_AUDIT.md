@@ -231,3 +231,8 @@ Verification: validator 0/0 (39 powerShell actions), all 15 `.ps1` and all 39 YA
 
 ### Cycle 10: restore point failure asks the user (owner decision, 2026-12-05)
 `Backup.ps1` shows a Yes/No window (WScript.Shell Popup, topmost, 10-minute timeout) when Windows refuses the restore point. **Yes** = continue (exit 0, WARN in the log). **No** = stop (exit 1 -> `PIS.yml` halts; nothing has been changed yet). No answer or no desktop = continue, so the run can never hang. AME documents no prompt action, and `!powerShell` runs with -NonInteractive, so a message box is the only way to ask. The cause of the refusal is still open (remaining issue 3). Static review only; requires Windows VM testing.
+
+### Cycle 11: optimization expansion (2026-12-10, 00:10-00:30 EST)
+- **Main playbook:** pow.bat gains boost mode Aggressive, boost policy 100% and EPP 0 (AC only). Background apps: `GlobalUserDisabled`/`BackgroundAppGlobalToggle` are now deleted instead of forced off (same breakage as 9.4). Version 1.0.7.
+- **New add-on profiles** `profiles/Explorer-Startup` and `profiles/Gaming-Extras`: separate Name/UniqueId, registry-only (Toolkit-reversible), Apply/Undo, no value overlaps with the main playbook (grep-checked). Evidence and test steps are in `profiles/README.md`. Rejected tweaks and the reasons are listed there too.
+- **Validation:** new `validate_pb.py` (scratchpad) checks conf fields, the reserved Name, page limits, option references, action tags and parameters, hives, types, numeric data, quotes in powerShell, task includes, and ASCII + CRLF. Main playbook, both profiles: 0 errors. All three `.apbx` pass the 7z test. Static review only; requires Windows VM testing.

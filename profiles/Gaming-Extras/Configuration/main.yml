@@ -1,0 +1,28 @@
+title: Gaming Extras
+description: Amethyst add-on profile. Every change is one registry value; Undo deletes it (Windows default).
+privilege: trustedInstaller
+actions:
+  - !status: {status: 'Applying gaming extras', option: 'apply'}
+
+    # 1. Policy "Enables or disables Windows Game Recording and Broadcasting" = Disabled
+    #    (Computer Configuration > Administrative Templates > Windows Components > Windows Game
+    #    Recording and Broadcasting, GameDVR.admx; also in the CIS and DISA STIG baselines).
+    #    The main playbook sets GameDVR_Enabled / AppCaptureEnabled = 0 only for the accounts that
+    #    exist when it runs, and the Xbox app can turn capture back on. The policy covers every
+    #    account and keeps background recording (GPU encoder + capture buffer) off.
+    #    Drawback: Win+Alt+R / Game Bar "Record" and "Broadcast" are unavailable. Game Bar overlay,
+    #    performance widgets, Xbox social, Game Mode and controllers keep working.
+    #    Windows default: value absent (recording allowed).
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR', value: 'AllowGameDVR', type: REG_DWORD, data: '0', option: 'apply'}
+
+    # 2. Optional: the controller's Xbox (Nexus) button does not open Game Bar.
+    #    Same switch as Settings > Gaming > Game Bar > "Open Game Bar using this button on a
+    #    controller". Windows default: on (value absent or 1).
+  - !registryValue: {path: 'HKCU\Software\Microsoft\GameBar', value: 'UseNexusForGameBarEnabled', type: REG_DWORD, data: '0', option: 'no-controller-gamebar'}
+
+  # ---- Undo: delete the values = Windows defaults ---------------------------------------------
+  # (Undo wins: if both Undo and the optional checkbox are selected, the checkbox write runs first
+  # in the list above and is then deleted here.)
+  - !status: {status: 'Restoring gaming defaults', option: 'undo'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR', value: 'AllowGameDVR', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\GameBar', value: 'UseNexusForGameBarEnabled', operation: delete, errorAction: Log, option: 'undo'}
