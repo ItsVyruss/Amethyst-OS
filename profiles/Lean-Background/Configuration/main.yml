@@ -33,6 +33,41 @@ actions:
   - !status: {status: 'Turning off the Game DVR user service', option: 'lean-gamedvr'}
   - !service: {name: 'BcastDVRUserService', operation: change, startup: 4, option: 'lean-gamedvr'}
 
+  # ---- Lock screen widgets + Cross Device Resume (default on) ---------------------------------
+  # Measured on Amethyst 1.0.8 (26300, VM): MicrosoftStartFeedProvider.exe + WidgetService.exe were
+  # still running (lock screen "weather and more" uses them) and CrossDeviceResume.exe was running.
+  # 1. Policy "Disable Widgets On Lock Screen" (Policy CSP NewsAndInterests/DisableWidgetsOnLockScreen,
+  #    Windows Components > Widgets). Lost: weather/finance cards on the lock screen. Default: absent.
+  - !status: {status: 'Turning off lock screen widgets and app resume', option: 'lean-feeds'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Dsh', value: 'DisableWidgetsOnLockScreen', type: REG_DWORD, data: '1', option: 'lean-feeds'}
+  # 2. Settings > Apps > Resume off (per-user toggle). Lost: continuing phone apps on the PC.
+  #    Community sources note the process may still start on some builds; the benchmark shows it.
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration', value: 'IsResumeAllowed', type: REG_DWORD, data: '0', option: 'lean-feeds'}
+
+  # ---- Clipboard history (optional) -----------------------------------------------------------
+  # cbdhsvc: per-user service in its own svchost. Microsoft: OK to disable. Lost: Win+V history,
+  # pinned clips, clipboard sync between devices. Plain copy/paste does not use it.
+  - !status: {status: 'Turning off the clipboard history service', option: 'lean-clipboard'}
+  - !service: {name: 'cbdhsvc', operation: change, startup: 4, option: 'lean-clipboard'}
+
+  # ---- Windows Health and Optimized Experiences (optional) ------------------------------------
+  # whesvc (Automatic, own svchost): collects local performance/power/thermal traces for
+  # troubleshooting. Not in Microsoft's service guidance; no security role. Lost: those traces.
+  - !status: {status: 'Turning off Windows Health and Optimized Experiences', option: 'lean-whesvc'}
+  - !service: {name: 'whesvc', operation: change, startup: 4, option: 'lean-whesvc'}
+
+  # ---- Xbox Live services + IP Helper (optional) ----------------------------------------------
+  # Microsoft: OK to disable (Xbox rated "Should be disabled" for IoT). The Xbox services are manual
+  # and only start for Xbox-enabled games, so the idle saving is small; iphlpsvc (Teredo/IPv6
+  # transition) runs all the time inside a shared svchost. XboxGipSvc and GameInputSvc are kept so
+  # Xbox controllers keep working. Lost: Xbox app, Game Pass, Xbox sign-in in Store games (e.g.
+  # Minecraft Bedrock), cloud saves, Xbox party chat, IPv6 tunnels used by some VPNs.
+  - !status: {status: 'Turning off Xbox Live services and IP Helper', option: 'lean-xbox'}
+  - !service: {name: 'XblAuthManager', operation: change, startup: 4, option: 'lean-xbox'}
+  - !service: {name: 'XblGameSave', operation: change, startup: 4, option: 'lean-xbox'}
+  - !service: {name: 'XboxNetApiSvc', operation: change, startup: 4, option: 'lean-xbox'}
+  - !service: {name: 'iphlpsvc', operation: change, startup: 4, option: 'lean-xbox'}
+
   # ---- Undo: Windows defaults -----------------------------------------------------------------
   - !status: {status: 'Restoring Windows default service settings', option: 'undo'}
   - !service: {name: 'PimIndexMaintenanceSvc', operation: change, startup: 3, option: 'undo'}
@@ -42,3 +77,11 @@ actions:
   - !service: {name: 'WdiServiceHost', operation: change, startup: 3, option: 'undo'}
   - !service: {name: 'WdiSystemHost', operation: change, startup: 3, option: 'undo'}
   - !service: {name: 'BcastDVRUserService', operation: change, startup: 3, option: 'undo'}
+  - !registryValue: {path: 'HKLM\SOFTWARE\Policies\Microsoft\Dsh', value: 'DisableWidgetsOnLockScreen', operation: delete, errorAction: Log, option: 'undo'}
+  - !registryValue: {path: 'HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration', value: 'IsResumeAllowed', operation: delete, errorAction: Log, option: 'undo'}
+  - !service: {name: 'cbdhsvc', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'whesvc', operation: change, startup: 2, option: 'undo'}
+  - !service: {name: 'XblAuthManager', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'XblGameSave', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'XboxNetApiSvc', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'iphlpsvc', operation: change, startup: 2, option: 'undo'}

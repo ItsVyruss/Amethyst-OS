@@ -30,13 +30,19 @@ Amethyst disabled these, but Microsoft rates them **"Don't disable"**. Most are 
 ### Changed: `Measure.ps1`
 `-Compare` now also lists which services were running before but not after, and the reverse, so any saving can be traced to a cause.
 
-## New add-on profile: `Amethyst-Lean-Background.apbx`
+## New add-on profile: `Amethyst-Lean-Background.apbx` (1.1.0)
+
+The second page of options was added after reviewing the full process list from a 1.0.8 VM (94 processes, 2232 MB in use).
 
 | Option | Default | Services | What stops working |
 |---|---|---|---|
 | Contacts, mail and calendar data | **on** | `PimIndexMaintenanceSvc`, `UnistoreSvc`, `UserDataSvc` | Contacts in Share and search. Their apps (People, Mail, Outlook) are already removed by Amethyst OS. |
 | Diagnostics | off | `DPS`, `WdiServiceHost`, `WdiSystemHost` | Troubleshooters and problem detection |
 | Game DVR user service | off | `BcastDVRUserService` | Game Bar record, broadcast and screenshot |
+| Lock screen widgets + app Resume | **on** | policy `DisableWidgetsOnLockScreen`, `IsResumeAllowed = 0` | Lock screen weather/cards, phone app Resume |
+| Clipboard history | off | `cbdhsvc` | Win+V history and sync |
+| Windows Health and Optimized Experiences | off | `whesvc` | Local performance traces |
+| Xbox Live + IP Helper | off | `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc`, `iphlpsvc` | Xbox app, Game Pass, Store-game Xbox sign-in, cloud saves, party chat |
 
 - **Rollback:** service startup changes only, so the Toolkit can roll them back. Undo restores the Windows defaults.
 - **Missing services:** a service that doesn't exist is skipped and reported, never created.
