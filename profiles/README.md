@@ -1,5 +1,8 @@
 # Amethyst add-on profiles
 
+> **Merged in v1.0.8.** Every profile below is now an option on the EXTRAS pages of the main `Amethyst.OS.apbx`; no separate download is needed. These folders stay in the repository for reference and so v1.0.7 installs can still be rolled back.
+
+
 Small, separate playbooks (`.apbx`) that sit on top of Amethyst OS (or stock Windows 11). Each one:
 
 - is its own playbook (its own `Name` and `UniqueId`), so Amethyst Toolkit imports and rolls it back on its own and never mistakes it for the official Amethyst playbook;
@@ -102,6 +105,38 @@ Status: **static validation only**. Nothing was applied on a real or virtual Win
 
 ---
 
+## Amethyst - Lean Background (`Amethyst-Lean-Background.apbx`)
+
+Turns off background services that have nothing left to serve on Amethyst OS. It only changes service startup types: the Toolkit records every change and can roll it back, and services that don't exist on a build are skipped and shown as skipped. Ratings are from Microsoft's service guidance ([Optimize services, Windows IoT Enterprise](https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services)). Per-user services are disabled through their template, as Microsoft documents in [Per-user services in Windows](https://learn.microsoft.com/en-us/windows/application-management/per-user-services-in-windows). Changes take effect after a restart.
+
+| Option | Services | Microsoft rating | Windows default -> applied | What stops working | Expected benefit |
+|---|---|---|---|---|---|
+| Contacts, mail and calendar data (**checked**) | `PimIndexMaintenanceSvc`, `UnistoreSvc`, `UserDataSvc` (per-user) | OK to disable | Manual (3) -> Disabled (4) | Contacts in the Share window and in search results; third-party Store apps that read Windows contacts or calendars. The apps that normally use them (People, Mail/Calendar, Outlook) are already removed by Amethyst OS. | Up to 3 per-user service instances that no longer start. Not measured; check with `Measure-Amethyst.ps1`. |
+| Diagnostics (unchecked) | `DPS`, `WdiServiceHost`, `WdiSystemHost` | Don't disable | Automatic / Manual / Manual -> Disabled | Troubleshooters, "Diagnose" for network problems, low-memory and low-disk detection, the boot-time event that `Measure-Amethyst.ps1` reads. | DPS is always running (one service, a few MB). The hosts only start when a problem is detected. |
+| Game DVR user service (unchecked) | `BcastDVRUserService` (per-user) | OK to disable | Manual (3) -> Disabled (4) | Game Bar record, broadcast and screenshot. Overlay, widgets, Game Mode, controllers and anti-cheat keep working. | One per-user service that no longer starts while a game runs. |
+| Lock screen widgets + app Resume (**checked**) | policy `Dsh\DisableWidgetsOnLockScreen = 1` (HKLM); `CrossDeviceResume\Configuration\IsResumeAllowed = 0` (HKCU) | Documented policy ([Policy CSP NewsAndInterests](https://learn.microsoft.com/windows/client-management/mdm/policy-csp-newsandinterests)); Settings > Apps > Resume toggle | absent -> set | Weather and other cards on the lock screen; continuing phone apps on the PC | Targets `MicrosoftStartFeedProvider.exe`, `WidgetService.exe` and `CrossDeviceResume.exe`, which were still running in the 1.0.8 VM list. Not yet confirmed that the processes stop; some sources say Resume's process can start anyway. |
+| Clipboard history (unchecked) | `cbdhsvc` (per-user) | OK to disable | Manual (3) -> Disabled (4) | Win+V history, pinned clips, clipboard sync. Plain copy/paste keeps working. | 1 process (about 5 MB private in the VM list). |
+| Windows Health and Optimized Experiences (unchecked) | `whesvc` | No Microsoft guidance; local performance/power/thermal trace collection, no security role ([overview](https://www.thewindowsclub.com/windows-health-and-optimized-experiences-service)) | Automatic (2) -> Disabled (4) | Local performance traces Windows uses for troubleshooting | 1 process (about 7 MB private in the VM list). |
+| Xbox Live + IP Helper (unchecked) | `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc`, `iphlpsvc` | OK to disable (Xbox: "Should be disabled" for IoT) | Manual / Automatic -> Disabled | Xbox app, Game Pass, Xbox sign-in in Store games (e.g. Minecraft Bedrock), cloud saves, party chat, IPv6 tunnels some VPNs use. Controllers keep working (`XboxGipSvc`, `GameInputSvc` untouched). | Small: the Xbox services only start for Xbox games; `iphlpsvc` shares an svchost. |
+
+**Undo** sets every service back to its Windows default (`DPS`, `whesvc` and `iphlpsvc` Automatic, the others Manual) and deletes the two registry values. Toolkit rollback restores the exact previous values.
+
+**Interaction with Amethyst OS 1.0.8:** the main playbook sets the three diagnostics services to their Windows defaults. If you re-run Amethyst OS after applying this profile with the diagnostics option, apply this profile again. Nothing else overlaps.
+
+### Test instructions
+1. **VM snapshot first.** Run the baseline: `powershell -ExecutionPolicy Bypass -File .\Measure-Amethyst.ps1 -Label before`. It waits until the PC has been up for 10 minutes, then samples for 60 s.
+2. Import and apply the profile with the options you want, then restart.
+3. Check the services:
+   ```powershell
+   Get-Service PimIndexMaintenanceSvc*,UnistoreSvc*,UserDataSvc*,DPS,WdiServiceHost,WdiSystemHost,BcastDVRUserService* | Format-Table Name,Status,StartType
+   ```
+   The selected ones are Stopped and Disabled. Per-user copies have a suffix such as `_1a2b3`.
+4. Run `Measure-Amethyst.ps1 -Label after` under the same conditions. Then run `Measure-Amethyst.ps1 -Compare before.json,after.json`. The compare lists exactly which services stopped running.
+5. **Function checks:** Start search finds apps and settings; the Share window opens; with the Game DVR option, Win+G still opens Game Bar; Windows Update, Windows Security and the network all work.
+6. **Rollback.** Toolkit History > Roll back, or Undo. Restart; the services are back at their Windows defaults.
+
+---
+
 ## Investigated and NOT added (with reasons)
 
 Popular tweaks from tweak lists, checked against the requirements (evidence, no security loss, nothing breaks):
@@ -124,4 +159,12 @@ Popular tweaks from tweak lists, checked against the requirements (evidence, no 
 | `NoResolveTrack` (tracking-based shortcut resolution off) | Microsoft's old documentation contradicts itself on the effect. Amethyst already sets the link-tracking service (TrkWks) to manual. |
 | `KeyboardDelay` / `KeyboardSpeed` | Windows already defaults to the fastest repeat rate. Undo would have to guess the user's old string value. |
 | Store auto-updates off, Defender CPU limit, reserved storage off | They affect app security updates, security scanning or update reliability. Excluded by your requirements. |
-| Separate "Memory" and "Network" profiles | After removing duplicates and unsupported tweaks, no evidence-backed changes were left for them. Amethyst's existing items already cover RAM (removed background apps, svchost grouping, optional SysMain / Search off). |
+| Explorer window preloading off | Only in Insider builds (26220+), and sources disagree on the registry value name (`ShouldPrelaunchFileExplorer` vs `PreloadFileExplorer`). Not added, so no key is guessed. |
+| `NPSMSvc` (Now Playing), `cbdhsvc` (clipboard), `UdkUserSvc` (shell), `TabletInputService` (touch keyboard / emoji panel), `camsvc` (app permission checks) | Small, always-on, and they power visible features: media controls, Win+V, Start/taskbar, the emoji panel and IME, camera/microphone privacy prompts. Microsoft gives no guidance or rates them OK only for single-purpose IoT devices. |
+| Store, account and update services (`AppXSvc`, `ClipSVC`, `InstallService`, `LicenseManager`, `TokenBroker`, `wlidsvc`, `NcbService`, `BITS`, `DoSvc`, `wuauserv`) | Rated "OK to disable" only for locked-down IoT devices. On a PC they break the Microsoft Store, sign-in, Xbox, or Windows Update. |
+| Xbox services (`XblAuthManager`, `XblGameSave`, `XboxNetApiSvc`, `XboxGipSvc`), `iphlpsvc` | Needed for Xbox app / Game Pass, cloud saves, controllers and party chat. They are manual or trigger-started, so they cost nothing at idle. |
+| `RmSvc`, `WlanSvc`, `bthserv`, `Audiosrv`, `Wcmsvc`, `NlaSvc` | Airplane mode, Wi-Fi, Bluetooth, audio and networking. Excluded by your requirements. |
+| More scheduled tasks | Amethyst already disables about 100. The rest are Windows Update, servicing, Defender, licensing, maintenance and recovery tasks. |
+| More app removals | Amethyst already removes about 60 inbox apps. The rest (Store, Xbox, Photos, Calculator, Notepad, Terminal, Snipping Tool) are needed or used. |
+| Pagefile, memory compression, standby list, SysMain off | Memory-management features. Turning them off only changes what Task Manager reports; under load it causes more paging. SysMain stays an opt-in on the main playbook's Advanced page. |
+| A separate "Network" profile | After removing duplicates, unsupported settings and generic TCP tweaks, no evidence-backed changes were left. The RAM and process work is in Lean Background and the 1.0.8 main playbook. |

@@ -13,24 +13,30 @@ $AmServiceGroups = [ordered]@{
 
     # ---- Default: user-mode services and harmless kernel components -------------------------
     'Default' = [ordered]@{
-        'diagnosticshub.standardcollector.service' = 4  # Diagnostics Hub collector (VS diagnostics)
+        # v1.0.8 RAM/process audit: services that Microsoft rates "Don't disable" in its service
+        # guidance (learn.microsoft.com/windows/iot/iot-enterprise/optimize/services) are set BACK to
+        # their Windows defaults. Most are Manual (start on demand, then exit), so disabling them saved
+        # no idle RAM and only removed functionality (File History, file-system spot fixes, error and
+        # diagnostic handling, data limits). DPS + WdiServiceHost + WdiSystemHost can still be turned
+        # off with the 'Lean Background' add-on profile (diagnostics option), which is reversible.
+        'diagnosticshub.standardcollector.service' = 3  # Diagnostics Hub collector (Windows default: Manual)
         'DiagTrack'               = 4  # Connected User Experiences and Telemetry
         'dmwappushservice'        = 4  # WAP push message routing (telemetry)
-        'diagsvc'                 = 4  # Diagnostic Execution Service
-        'DPS'                     = 4  # Diagnostic Policy Service
-        'WdiServiceHost'          = 4  # Diagnostic Service Host
-        'WdiSystemHost'           = 4  # Diagnostic System Host
+        'diagsvc'                 = 3  # Diagnostic Execution Service (Windows default: Manual)
+        'DPS'                     = 2  # Diagnostic Policy Service (Windows default: Automatic)
+        'WdiServiceHost'          = 3  # Diagnostic Service Host (Windows default: Manual)
+        'WdiSystemHost'           = 3  # Diagnostic System Host (Windows default: Manual)
         'TroubleshootingSvc'      = 4  # Recommended Troubleshooting
         'PcaSvc'                  = 4  # Program Compatibility Assistant
-        'pla'                     = 4  # Performance Logs & Alerts
-        'Wecsvc'                  = 4  # Windows Event Collector
+        'pla'                     = 3  # Performance Logs & Alerts (Windows default: Manual)
+        'Wecsvc'                  = 3  # Windows Event Collector (Windows default: Manual)
         'wercplsupport'           = 4  # Problem Reports control panel
-        'WerSvc'                  = 4  # Windows Error Reporting
-        'wmiApSrv'                = 4  # WMI Performance Adapter
-        'DusmSvc'                 = 4  # Data Usage
-        'Ndu'                     = 4  # Network Data Usage monitor driver
-        'DSSvc'                   = 4  # Data Sharing Service
-        'svsvc'                   = 4  # Spot Verifier
+        'WerSvc'                  = 3  # Windows Error Reporting (Windows default: Manual; sending stays off by policy)
+        'wmiApSrv'                = 3  # WMI Performance Adapter (Windows default: Manual)
+        'DusmSvc'                 = 2  # Data Usage (Windows default: Automatic; data limits / metered networks)
+        'Ndu'                     = 2  # Network Data Usage monitor driver (Windows default: Automatic; feeds DusmSvc)
+        'DSSvc'                   = 3  # Data Sharing Service (Windows default: Manual)
+        'svsvc'                   = 3  # Spot Verifier (Windows default: Manual; file-system corruption checks)
         # SysMain is set BACK to its Windows default (Automatic). Its cache lives in *standby*
         # memory, which is handed to applications instantly on demand, so disabling it does not
         # lower usable RAM - it only makes app/game launches slower. Opt-out: 'AdvancedSysMain'.
@@ -47,7 +53,7 @@ $AmServiceGroups = [ordered]@{
         'QWAVE'                   = 4  # Quality Windows Audio Video Experience
         'ShellHWDetection'        = 4  # Shell Hardware Detection (AutoPlay)
         'WPCMonSvc'               = 4  # Parental Controls
-        'fhsvc'                   = 4  # File History
+        'fhsvc'                   = 3  # File History (Windows default: Manual; backup feature, only runs when enabled)
         'SEMgrSvc'                = 4  # Payments and NFC/SE Manager
         'wisvc'                   = 4  # Windows Insider Service
         'OneSyncSvc'              = 4  # Sync Host (template; per-user instances handled too)
@@ -143,6 +149,43 @@ $AmServiceGroups = [ordered]@{
         'Themes'     = 4  # Themes (visual styles; Windows 11 shell looks/behaves degraded)
         'BDESVC'     = 4  # BitLocker (DO NOT use on BitLocker/Device-Encryption systems)
         'CloudIdSvc' = 4  # Microsoft Cloud Identity Service (Microsoft-account features)
+    }
+
+    # ---- v1.0.8 Lean background (formerly the Lean Background add-on profile) ----------------
+    # Ratings: Microsoft "Optimize services" (learn.microsoft.com/windows/iot/iot-enterprise/optimize/services).
+    # Per-user services are disabled through their template (Microsoft: "Per-user services in Windows").
+    # Recommended ('lean-background', checked): contacts / mail / calendar data. Their apps (People,
+    # Mail/Calendar, Outlook) are removed by Amethyst. Lost: contacts in Share and search results.
+    'LeanContacts' = [ordered]@{
+        'PimIndexMaintenanceSvc' = 4  # Contact Data (template)
+        'UnistoreSvc'            = 4  # User Data Storage (template)
+        'UserDataSvc'            = 4  # User Data Access (template)
+    }
+    # Opt-in ('lean-diagnostics'): troubleshooters, network "Diagnose", resource-exhaustion detection.
+    'LeanDiagnostics' = [ordered]@{
+        'DPS'            = 4  # Diagnostic Policy Service
+        'WdiServiceHost' = 4  # Diagnostic Service Host
+        'WdiSystemHost'  = 4  # Diagnostic System Host
+    }
+    # Opt-in ('lean-gamedvr'): Game Bar record / broadcast / screenshot.
+    'LeanGameDVR' = [ordered]@{
+        'BcastDVRUserService' = 4  # GameDVR and Broadcast User Service (template)
+    }
+    # Opt-in ('lean-clipboard'): Win+V history, pinned clips, clipboard sync. Plain copy/paste keeps working.
+    'LeanClipboard' = [ordered]@{
+        'cbdhsvc' = 4  # Clipboard User Service (template)
+    }
+    # Opt-in ('lean-whesvc'): local performance / power / thermal trace collection (no security role).
+    'LeanWhesvc' = [ordered]@{
+        'whesvc' = 4  # Windows Health and Optimized Experiences
+    }
+    # Opt-in ('lean-xbox'): Xbox app, Game Pass, Xbox sign-in in Store games, cloud saves, party chat,
+    # IPv6 transition tunnels. XboxGipSvc and GameInputSvc are NOT touched (controllers keep working).
+    'LeanXbox' = [ordered]@{
+        'XblAuthManager' = 4  # Xbox Live Auth Manager
+        'XblGameSave'    = 4  # Xbox Live Game Save
+        'XboxNetApiSvc'  = 4  # Xbox Live Networking Service
+        'iphlpsvc'       = 4  # IP Helper (Teredo / 6to4 / IP-HTTPS)
     }
 }
 

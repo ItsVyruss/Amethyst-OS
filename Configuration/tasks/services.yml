@@ -95,3 +95,58 @@ actions:
       wait: true
       weight: 5
       handleExitCodes: {'!0': error}
+
+  # ---- v1.0.8 lean background options (groups in ServiceList.ps1; must run after Default) ----
+  - !status: {status: 'Turning off contacts and mail data services', option: 'lean-background'}
+  - !powerShell:
+      option: 'lean-background'
+      command: '& .\Services.ps1 -Group LeanContacts; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off diagnostics services', option: 'lean-diagnostics'}
+  - !powerShell:
+      option: 'lean-diagnostics'
+      command: '& .\Services.ps1 -Group LeanDiagnostics; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off the Game DVR user service', option: 'lean-gamedvr'}
+  - !powerShell:
+      option: 'lean-gamedvr'
+      command: '& .\Services.ps1 -Group LeanGameDVR; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off the clipboard history service', option: 'lean-clipboard'}
+  - !powerShell:
+      option: 'lean-clipboard'
+      command: '& .\Services.ps1 -Group LeanClipboard; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off Windows Health and Optimized Experiences', option: 'lean-whesvc'}
+  - !powerShell:
+      option: 'lean-whesvc'
+      command: '& .\Services.ps1 -Group LeanWhesvc; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off Xbox Live services and IP Helper', option: 'lean-xbox'}
+  - !powerShell:
+      option: 'lean-xbox'
+      command: '& .\Services.ps1 -Group LeanXbox; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}

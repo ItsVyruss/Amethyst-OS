@@ -147,3 +147,74 @@ actions:
       wait: true
       weight: 2
       handleExitCodes: {'!0': error}
+
+  # ---- v1.0.8 options (formerly the add-on profiles; entries in TweakCatalog.ps1) ----
+  - !status: {status: 'Speeding up File Explorer and startup apps', option: 'explorer-speed'}
+  - !powerShell:
+      option: 'explorer-speed'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option explorer-speed -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Reducing prompts and background wake-ups', option: 'quiet-desktop'}
+  - !powerShell:
+      option: 'quiet-desktop'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option quiet-desktop -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying the game recording policy', option: 'gaming-extras'}
+  - !powerShell:
+      option: 'gaming-extras'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option gaming-extras -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off lock screen widgets and app resume', option: 'lean-background'}
+  - !powerShell:
+      option: 'lean-background'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option lean-background -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Showing icons in network folders', option: 'no-network-thumbnails'}
+  - !powerShell:
+      option: 'no-network-thumbnails'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option no-network-thumbnails -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Turning off the snap layout flyout', option: 'no-snap-flyout'}
+  - !powerShell:
+      option: 'no-snap-flyout'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option no-snap-flyout -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Unmapping Game Bar from the controller button', option: 'no-controller-gamebar'}
+  - !powerShell:
+      option: 'no-controller-gamebar'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option no-controller-gamebar -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
