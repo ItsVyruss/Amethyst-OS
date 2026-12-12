@@ -2,7 +2,7 @@
 # Usage: Services.ps1 -Group <group name from ServiceList.ps1>
 # Runs as TrustedInstaller (AME default) so protected service keys can be written.
 # -DryRun: report what would change, write nothing.
-param([Parameter(Mandatory)][ValidateSet('Default','NoPrinting','NoSearchIndex','AdvancedSysMain','AdvancedCDP','AdvancedDrivers','AdvancedServices','NoLanSharing','NoSensors')][string]$Group, [switch]$DryRun)
+param([Parameter(Mandatory)][ValidateSet('Default','NoPrinting','NoSearchIndex','AdvancedSysMain','AdvancedCDP','AdvancedDrivers','AdvancedServices','NoLanSharing','NoSensors','LeanContacts','LeanDiagnostics','LeanGameDVR','LeanClipboard','LeanWhesvc','LeanXbox')][string]$Group, [switch]$DryRun)
 
 . "$PSScriptRoot\Common.ps1"
 . "$PSScriptRoot\ServiceList.ps1"

@@ -695,6 +695,121 @@ $AmTweaks = @(
    }
    Undo  = { Restore-AmShortcuts -Id 'adv-start-accessibility-shortcuts' } }
 
+# ================================ v1.0.8 EXTRAS (formerly the add-on profiles) =====================
+# Evidence, test steps and the rejected list: docs/EXTRA-TWEAKS.md.
+
+@{ Id = 'exp-folder-discovery-off'; Name = 'Turn off automatic folder type discovery'; Category = 'Explorer'
+   Tier = 'Recommended'; Option = 'explorer-speed'; Reversible = 'Yes'; Restart = 'Explorer'
+   Description = 'Shell Bags AllFolders\Shell FolderType = NotSpecified: every folder uses the General items template.'
+   Benefit = 'Large mixed folders (Downloads) open without the "Working on it..." delay; Explorer no longer samples every file.'
+   Drawback = 'Folders no longer switch to Pictures/Music columns automatically (still settable per folder in Properties > Customize).'
+   Compat = 'All supported builds. Community-documented, not a Microsoft setting.'
+   Reg = @( (New-AmReg 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell' 'FolderType' 'NotSpecified' 'String') ) }
+
+@{ Id = 'exp-no-thumbsdb-network'; Name = 'No thumbs.db files on network folders'; Category = 'Explorer'
+   Tier = 'Recommended'; Option = 'explorer-speed'; Reversible = 'Yes'; Restart = 'Explorer'
+   Description = 'Policy "Turn off the caching of thumbnails in hidden thumbs.db files" (DisableThumbsDBOnNetworkFolders = 1).'
+   Benefit = 'No "file in use" errors when renaming/deleting NAS folders, less SMB traffic. Thumbnails still show.'
+   Drawback = 'None for local disks.'
+   Compat = 'All supported builds (Policy CSP ADMX_Thumbnails).'
+   Reg = @( (New-AmReg 'HKCU\Software\Policies\Microsoft\Windows\Explorer' 'DisableThumbsDBOnNetworkFolders' 1) ) }
+
+@{ Id = 'exp-shortcut-no-search'; Name = 'Broken shortcuts fail at once (no drive-wide search)'; Category = 'Explorer'
+   Tier = 'Recommended'; Option = 'explorer-speed'; Reversible = 'Yes'; Restart = 'Explorer'
+   Description = 'Policy "Do not use the search-based method when resolving shell shortcuts" (NoResolveSearch = 1).'
+   Benefit = 'A shortcut whose target moved no longer triggers a search of the whole drive that can freeze Start / Explorer.'
+   Drawback = 'Shortcuts to moved files are not re-pointed automatically.'
+   Compat = 'All supported builds (Start Menu and Taskbar ADMX).'
+   Reg = @( (New-AmReg 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'NoResolveSearch' 1) ) }
+
+@{ Id = 'startup-no-idle-wait'; Name = 'Start startup apps without waiting for idle'; Category = 'Startup'
+   Tier = 'Recommended'; Option = 'explorer-speed'; Reversible = 'Yes'; Restart = 'SignOut'
+   Description = 'Explorer Serialize WaitForIdleState = 0 (second gate next to StartupDelayInMSec).'
+   Benefit = 'Run-key / Startup-folder apps start without waiting for the PC to go idle (24H2+).'
+   Drawback = 'More apps compete for the disk right after sign-in on slow HDDs.'
+   Compat = '24H2 and later. Community-documented, not a Microsoft setting.'
+   Reg = @( (New-AmReg 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'WaitForIdleState' 0) ) }
+
+@{ Id = 'quiet-no-new-app-alert'; Name = 'No "new apps can open this type of file" prompt'; Category = 'Interface'
+   Tier = 'Recommended'; Option = 'quiet-desktop'; Reversible = 'Yes'; Restart = 'None'
+   Description = 'Policy "Do not show the new application installed notification" (NoNewAppAlert = 1).'
+   Benefit = 'Installing an app no longer interrupts with an Open-with prompt; the current default stays.'
+   Drawback = 'New apps must be made default in Settings > Apps > Default apps.'
+   Compat = 'All supported builds (File Explorer ADMX).'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'NoNewAppAlert' 1) ) }
+
+@{ Id = 'quiet-no-internet-openwith'; Name = 'No web lookup for unknown file types'; Category = 'Privacy & AI'
+   Tier = 'Recommended'; Option = 'quiet-desktop'; Reversible = 'Yes'; Restart = 'None'
+   Description = 'Policy "Turn off Internet File Association service" (NoInternetOpenWith = 1; also in the DISA STIG).'
+   Benefit = 'Opening an unknown extension no longer contacts a Microsoft web service; the local Open-with list remains.'
+   Drawback = 'No automatic app suggestion for unknown file types.'
+   Compat = 'All supported builds.'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'NoInternetOpenWith' 1) ) }
+
+@{ Id = 'quiet-maintenance-no-wake'; Name = 'Automatic Maintenance does not wake the PC'; Category = 'Storage & Maintenance'
+   Tier = 'Recommended'; Option = 'quiet-desktop'; Reversible = 'Yes'; Restart = 'None'
+   Description = 'Policy "Automatic Maintenance WakeUp Policy" = disabled (Task Scheduler\Maintenance WakeUp = 0).'
+   Benefit = 'No night-time wake-ups. Maintenance (TRIM, component updates, scans) still runs while the PC is on and idle.'
+   Drawback = 'Maintenance may run while you use the PC (it still waits for idle).'
+   Compat = 'All supported builds (Policy CSP ADMX_msched).'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Task Scheduler\Maintenance' 'WakeUp' 0) ) }
+
+@{ Id = 'quiet-no-index-on-battery'; Name = 'Pause search indexing on battery'; Category = 'CPU & Power'
+   Tier = 'Recommended'; Option = 'quiet-desktop'; Reversible = 'Yes'; Restart = 'Reboot'
+   Description = 'Policy "Prevent indexing when running on battery power to conserve energy" (PreventIndexOnBattery = 1).'
+   Benefit = 'Less background CPU and disk on laptops; indexing resumes on AC. No effect on desktops or with indexing off.'
+   Drawback = 'Files added on battery appear in search after plugging in.'
+   Compat = 'All supported builds (Search ADMX).'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'PreventIndexOnBattery' 1) ) }
+
+@{ Id = 'game-dvr-policy-off'; Name = 'Game recording and broadcasting off for every account'; Category = 'Gaming'
+   Tier = 'Recommended'; Option = 'gaming-extras'; Reversible = 'Yes'; Restart = 'None'
+   Description = 'Policy "Enables or disables Windows Game Recording and Broadcasting" = disabled (AllowGameDVR = 0; CIS / DISA STIG).'
+   Benefit = 'Background recording stays off for all accounts, including new ones; the Xbox app cannot turn it back on.'
+   Drawback = 'Game Bar Record / Broadcast and Win+Alt+R are unavailable. Overlay, Game Mode and controllers keep working.'
+   Compat = 'All supported builds (GameDVR ADMX).'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Windows\GameDVR' 'AllowGameDVR' 0) ) }
+
+@{ Id = 'lean-lockscreen-widgets'; Name = 'No widgets on the lock screen'; Category = 'Interface'
+   Tier = 'Recommended'; Option = 'lean-background'; Reversible = 'Yes'; Restart = 'SignOut'
+   Description = 'Policy "Disable Widgets On Lock Screen" (Dsh DisableWidgetsOnLockScreen = 1).'
+   Benefit = 'Targets the leftover MicrosoftStartFeedProvider.exe / WidgetService.exe still seen running on 1.0.8.'
+   Drawback = 'No weather or other cards on the lock screen.'
+   Compat = 'Builds with lock screen widgets (Policy CSP NewsAndInterests); ignored elsewhere.'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Dsh' 'DisableWidgetsOnLockScreen' 1) ) }
+
+@{ Id = 'lean-resume-off'; Name = 'Turn off phone app Resume'; Category = 'Privacy & AI'
+   Tier = 'Recommended'; Option = 'lean-background'; Reversible = 'Yes'; Restart = 'SignOut'
+   Description = 'Settings > Apps > Resume off (CrossDeviceResume\Configuration IsResumeAllowed = 0).'
+   Benefit = 'Targets CrossDeviceResume.exe (Phone Link is already removed by Amethyst).'
+   Drawback = 'Continuing phone apps on the PC is unavailable. On some builds the process may still start.'
+   Compat = '24H2 and later builds with the Resume feature.'
+   Reg = @( (New-AmReg 'HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration' 'IsResumeAllowed' 0) ) }
+
+@{ Id = 'exp-network-icons-only'; Name = 'Icons instead of thumbnails in network folders'; Category = 'Explorer'
+   Tier = 'Advanced'; Option = 'no-network-thumbnails'; Reversible = 'Yes'; Restart = 'Explorer'
+   Description = 'Policy "Turn off the display of thumbnails and only display icons on network folders" (DisableThumbnailsOnNetworkFolders = 1).'
+   Benefit = 'Slow NAS / VPN folders browse faster: Explorer no longer reads every image or video over the network.'
+   Drawback = 'Network folders show file-type icons only.'
+   Compat = 'All supported builds (Policy CSP ADMX_Thumbnails).'
+   Reg = @( (New-AmReg 'HKCU\Software\Policies\Microsoft\Windows\Explorer' 'DisableThumbnailsOnNetworkFolders' 1) ) }
+
+@{ Id = 'ui-no-snap-flyout'; Name = 'No snap-layout flyout on the maximize button'; Category = 'Interface'
+   Tier = 'Advanced'; Option = 'no-snap-flyout'; Reversible = 'Yes'; Restart = 'Explorer'
+   Description = 'Settings > System > Multitasking "Show snap layouts when I hover over a window''s maximize button" off.'
+   Benefit = 'No pop-up when the mouse rests on a maximize button.'
+   Drawback = 'Use Win+Z or drag windows to screen edges to snap.'
+   Compat = 'All supported builds.'
+   Reg = @( (New-AmReg 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'EnableSnapAssistFlyout' 0) ) }
+
+@{ Id = 'game-no-nexus-gamebar'; Name = 'Controller Xbox button does not open Game Bar'; Category = 'Gaming'
+   Tier = 'Advanced'; Option = 'no-controller-gamebar'; Reversible = 'Yes'; Restart = 'None'
+   Description = 'Settings > Gaming > Game Bar "Open Game Bar using this button on a controller" off.'
+   Benefit = 'No accidental Game Bar overlay from the controller button mid-game.'
+   Drawback = 'Open Game Bar with Win+G instead.'
+   Compat = 'All supported builds.'
+   Reg = @( (New-AmReg 'HKCU\Software\Microsoft\GameBar' 'UseNexusForGameBarEnabled' 0) ) }
+
 # ================================ EXPERIMENTAL (unchecked, explicit opt-in) =======================
 
 @{ Id = 'exp-start-hide-recommended'; Name = 'Hide the Start "Recommended" section on Home/Pro'; Category = 'Start Menu'

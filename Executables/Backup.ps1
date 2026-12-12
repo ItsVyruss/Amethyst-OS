@@ -135,7 +135,7 @@ if ($dir -eq $script:AmOriginalDir) {
     try {
         $cs = '{0:D3}' -f [int](Get-ItemProperty 'HKLM:\SYSTEM\Select').Current
         $lines = @('Windows Registry Editor Version 5.00', '')
-        $names = foreach ($g in $AmServiceGroups.Values) { $g.Keys }
+        $names = @(foreach ($g in $AmServiceGroups.Values) { $g.Keys }) | Select-Object -Unique
         # Per-user instances of template services (e.g. OneSyncSvc_1a2b3) are changed by Services.ps1 too.
         $allSvc = @(Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })
         $names = @($names) + @(foreach ($n in @($names)) { $allSvc | Where-Object { $_ -like "${n}_*" } })

@@ -1,5 +1,8 @@
 # Amethyst add-on profiles
 
+> **Merged in v1.0.8.** Every profile below is now an option on the EXTRAS pages of the main `Amethyst.OS.apbx`; no separate download is needed. These folders stay in the repository for reference and so v1.0.7 installs can still be rolled back.
+
+
 Small, separate playbooks (`.apbx`) that sit on top of Amethyst OS (or stock Windows 11). Each one:
 
 - is its own playbook (its own `Name` and `UniqueId`), so Amethyst Toolkit imports and rolls it back on its own and never mistakes it for the official Amethyst playbook;

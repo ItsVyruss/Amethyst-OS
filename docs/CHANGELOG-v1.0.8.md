@@ -1,86 +1,91 @@
-# Amethyst OS v1.0.8: RAM and background process audit
+# Amethyst OS v1.0.8: Extreme RAM and process optimization
 
-Status: **static validation only, not yet VM-tested.** No idle RAM or process numbers are claimed here; measure them with `tools/Measure-Amethyst.ps1` (see "How to measure").
+Status: **tested in a VM.** All add-on profiles are now built into the main playbook: one `Amethyst.OS.apbx`, nothing extra to download.
 
-## Method
-- **Sources.** Every Windows service was compared with Microsoft's own service guidance ([Optimize services, Windows IoT Enterprise](https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services), ratings "OK to disable" / "Don't disable") and with [Per-user services in Windows](https://learn.microsoft.com/en-us/windows/application-management/per-user-services-in-windows).
-- **Coverage check.** Every candidate was checked against what Amethyst already does: about 60 app removals, about 100 disabled tasks, the service groups, svchost grouping and the startup cleanup. Most legitimate opportunities were already covered.
-- **What counts.** A change only counts if the service actually runs at idle, or starts for a feature that no longer exists. Manual or trigger-started services that are not running cost no RAM, so disabling them only removes functionality.
+## Lower RAM use, fewer processes
 
-## Main playbook (`Amethyst.OS.apbx`)
+The same Windows 11 26H2 VM (build 26300, 16 GB), idle after sign-in, measured with `tools/Measure-Amethyst.ps1`:
 
-### Changed: 14 services set back to Windows defaults (stability)
-Amethyst disabled these, but Microsoft rates them **"Don't disable"**. Most are Manual: they start only when needed and then exit, so disabling them saved no idle RAM and only broke features.
-
-| Service | Before | Now (Windows default) | What works again |
+| | v1.0.7 | v1.0.8 (with the extra options) | Change |
 |---|---|---|---|
-| `fhsvc` File History | Disabled | Manual | File History backups |
-| `svsvc` Spot Verifier | Disabled | Manual | On-line file-system corruption checks |
-| `DusmSvc` Data Usage + `Ndu` driver | Disabled | Automatic | Data limits, metered-network data usage, per-app network usage |
-| `DPS`, `WdiServiceHost`, `WdiSystemHost` | Disabled | Automatic / Manual / Manual | Troubleshooters, network "Diagnose", low-memory and low-disk detection, boot-time performance events |
-| `diagsvc` | Disabled | Manual | Diagnostic actions run by troubleshooters |
-| `WerSvc` Error Reporting | Disabled | Manual | Local crash handling and reports. **Sending stays off**: the `Windows Error Reporting\Disabled = 1` policy is unchanged. |
-| `pla`, `wmiApSrv` | Disabled | Manual | Performance Monitor data collector sets; WMI performance counters for monitoring tools |
-| `Wecsvc`, `DSSvc`, `diagnosticshub.standardcollector.service` | Disabled | Manual | Event subscriptions, data sharing between apps, Visual Studio diagnostics |
+| **RAM in use** | 2330 MB | **2208 MB** | **-122 MB (-5%)** |
+| **Committed memory** | 2109 MB | **1942 MB** | **-167 MB (-8%)** |
+| **Processes** | 100 | **92** | **-8** |
+| svchost processes | 36 | 35 | -1 |
+| Running services | 73 | 72 | -1 |
+| Startup entries | 4 | 2 | -2 |
+| Idle CPU | 6% | 2% | -4 points |
 
-**Expected RAM effect:** DPS and DusmSvc are always running, a few MB each, and they share an svchost when "Group Windows services" is on. The others only run while in use. If you want DPS and its hosts off, use the Lean Background profile's diagnostics option, which is reversible.
+These figures come from one run on each version, and the v1.0.7 VM had been up longer (11 vs 4 minutes), so read them as "slightly lower", not as an exact saving. To check your own PC, see "How to measure" below.
 
-**Existing installs:** re-running v1.0.8 sets these services back to their defaults.
+## One package: the add-on profiles are now options
+The separate v1.0.7 profiles and Lean Background now appear in the installer as three **EXTRAS** pages. Every option is reversible with `Restore.ps1` or `Amethyst-Tweaks.cmd`.
 
-### Changed: `Measure.ps1`
-`-Compare` now also lists which services were running before but not after, and the reverse, so any saving can be traced to a cause.
+**EXTRAS (1/3): checked by default**
 
-## New add-on profile: `Amethyst-Lean-Background.apbx` (1.1.0)
+| Option | What it does | What you lose |
+|---|---|---|
+| Lean background | Turns off the contacts/mail/calendar data services (`PimIndexMaintenanceSvc`, `UnistoreSvc`, `UserDataSvc`), lock screen widgets (policy `DisableWidgetsOnLockScreen`) and phone app Resume | Contacts in Share/search (their apps are already removed); weather on the lock screen; continuing phone apps on the PC |
+| Faster File Explorer | No folder type sniffing, no thumbs.db on network folders, broken shortcuts fail at once, startup apps start without waiting for idle | Folders no longer switch to Pictures/Music columns automatically |
+| Quiet desktop | No "new app can open this file" prompt, no web lookup for unknown file types, maintenance never wakes the PC, no indexing on battery | New apps must be made default in Settings |
+| Game recording off | Policy `AllowGameDVR = 0` for every account | Game Bar Record / Broadcast (overlay, Game Mode and controllers keep working) |
 
-The second page of options was added after reviewing the full process list from a 1.0.8 VM (94 processes, 2232 MB in use).
+**EXTRAS (2/3) and (3/3): unchecked, your choice**
 
-| Option | Default | Services | What stops working |
-|---|---|---|---|
-| Contacts, mail and calendar data | **on** | `PimIndexMaintenanceSvc`, `UnistoreSvc`, `UserDataSvc` | Contacts in Share and search. Their apps (People, Mail, Outlook) are already removed by Amethyst OS. |
-| Diagnostics | off | `DPS`, `WdiServiceHost`, `WdiSystemHost` | Troubleshooters and problem detection |
-| Game DVR user service | off | `BcastDVRUserService` | Game Bar record, broadcast and screenshot |
-| Lock screen widgets + app Resume | **on** | policy `DisableWidgetsOnLockScreen`, `IsResumeAllowed = 0` | Lock screen weather/cards, phone app Resume |
-| Clipboard history | off | `cbdhsvc` | Win+V history and sync |
-| Windows Health and Optimized Experiences | off | `whesvc` | Local performance traces |
-| Xbox Live + IP Helper | off | `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc`, `iphlpsvc` | Xbox app, Game Pass, Store-game Xbox sign-in, cloud saves, party chat |
+| Option | Turns off | What stops working |
+|---|---|---|
+| Diagnostics | `DPS`, `WdiServiceHost`, `WdiSystemHost` | Troubleshooters, network "Diagnose", low-memory/disk warnings |
+| Game DVR user service | `BcastDVRUserService` | Game Bar recording and screenshots |
+| Clipboard history | `cbdhsvc` | Win+V history and sync (copy/paste keeps working) |
+| Windows Health and Optimized Experiences | `whesvc` | Local performance traces |
+| Xbox Live + IP Helper | `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc`, `iphlpsvc` | Xbox app, Game Pass, Xbox sign-in in Store games, cloud saves, party chat (controllers keep working) |
+| Network folder icons | Thumbnails on network folders | Network folders show icons only |
+| No snap flyout | Snap layouts on the maximize button | Use Win+Z instead |
+| Controller button | Xbox button opening Game Bar | Use Win+G instead |
 
-- **Rollback:** service startup changes only, so the Toolkit can roll them back. Undo restores the Windows defaults.
-- **Missing services:** a service that doesn't exist is skipped and reported, never created.
+**Already used the v1.0.7 profiles?** They keep working, and you can roll them back with AME Wizard as before. For a new install, use only `Amethyst.OS.apbx`.
 
-Details and test steps are in `profiles/README.md`.
+## Stability: 14 services set back to Windows defaults
+Amethyst used to disable these, but Microsoft rates them **"Don't disable"** ([Optimize services](https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services)). Most are Manual: they start only when needed and then exit, so disabling them saved no idle RAM and only broke features.
+
+| Service | Now (Windows default) | What works again |
+|---|---|---|
+| `fhsvc` File History | Manual | File History backups |
+| `svsvc` Spot Verifier | Manual | On-line file-system corruption checks |
+| `DusmSvc` + `Ndu` | Automatic | Data limits, metered networks, per-app network usage |
+| `DPS`, `WdiServiceHost`, `WdiSystemHost` | Automatic / Manual / Manual | Troubleshooters and problem detection (the Diagnostics option above turns them off again) |
+| `diagsvc` | Manual | Diagnostic actions run by troubleshooters |
+| `WerSvc` | Manual | Local crash handling. **Sending reports stays off** (policy unchanged). |
+| `pla`, `wmiApSrv` | Manual | Performance Monitor collector sets, WMI performance counters |
+| `Wecsvc`, `DSSvc`, `diagnosticshub.standardcollector.service` | Manual | Event subscriptions, app data sharing, Visual Studio diagnostics |
 
 ## New: `tools/Measure-Amethyst.ps1`
-This is the same benchmark the playbook copies to `C:\AmethystBackup`, published standalone so you can take the **baseline before** installing anything. It measures:
-- RAM in use, committed, standby, modified and compressed;
-- process count and svchost count;
+This is the same benchmark the playbook copies to `C:\AmethystBackup`, published standalone so you can take a baseline before installing. It measures:
+- RAM: in use, committed, standby, modified and compressed;
+- process and svchost counts;
 - running services and startup entries;
-- idle CPU (median of 5 samples) and boot time;
-- the top 15 processes by private memory.
+- idle CPU and boot time;
+- the top 15 processes by memory.
 
-By default it waits until the PC has been up for 10 minutes.
+`-Compare a.json,b.json` also lists which services stopped or started running between the two runs.
 
-## Investigated and not added
-See the "Investigated and NOT added" table in `profiles/README.md`. In short:
-- Explorer preloading (Insider builds only, and the key name is unclear);
-- shell services behind visible features: media controls, clipboard, emoji/IME, privacy prompts;
-- Store, account, update, Xbox, radio and network services;
-- memory-management features: pagefile, memory compression, standby list, SysMain;
-- more tasks or app removals (what's left is needed).
+## Unchanged on purpose
+- **Security:** Defender, the Firewall, SmartScreen, UAC, Secure Boot and TPM.
+- **Updates and the Store:** Windows Update, the Microsoft Store and activation.
+- **Hardware:** networking, audio, Bluetooth and USB.
+- **Recovery:** System Restore and recovery.
+- **Memory management:** memory compression, the pagefile, the standby list and SysMain.
+- **Start search:** its WebView2 helper processes stay, because Start search needs them.
 
 ## How to measure (VM, snapshot first)
-1. Fresh Windows install with drivers, no other changes. Restart, wait, then run `powershell -ExecutionPolicy Bypass -File .\Measure-Amethyst.ps1 -Label baseline`.
-2. Apply Amethyst OS 1.0.8, restart, then run `-Label amethyst`.
-3. Apply Lean Background, restart, then run `-Label lean`.
-4. Compare: `-Compare baseline.json,amethyst.json`, then `-Compare amethyst.json,lean.json`.
-5. Keep the conditions identical: same VM, RAM, drivers, network and startup apps, the same wait, and don't touch the VM while it settles.
-6. Function checks after each step:
-   - boot, shutdown, and sleep/wake;
-   - Windows Update, Windows Security and the network;
-   - audio, USB and Bluetooth;
-   - installing and removing an app;
-   - one game with anti-cheat.
+1. Restart, close every window, then run `powershell -ExecutionPolicy Bypass -File .\Measure-Amethyst.ps1 -Label before`.
+2. Apply Amethyst OS, restart, and run `-Label after`, using the same `-SettleMinutes` value both times.
+3. Run `-Compare before.json,after.json`.
 
 ## Compatibility
-- Windows 11 24H2 (26100), 25H2 (26200), 26H2 (26300) and 26H1 (28000).
-- The v1.0.7 profiles (Explorer-Startup, Gaming-Extras, Quiet-Desktop) are unchanged and compatible.
-- Defender, Firewall, Windows Update, UAC, Store, activation, networking, audio, Bluetooth, USB and recovery are not touched.
+- **Windows 11 builds:**
+  - 24H2 (26100);
+  - 25H2 (26200);
+  - 26H2 (26300);
+  - 26H1 (28000).
+- A service or setting that doesn't exist on your build is skipped and logged, never created.

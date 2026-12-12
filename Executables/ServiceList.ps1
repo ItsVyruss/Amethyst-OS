@@ -150,6 +150,43 @@ $AmServiceGroups = [ordered]@{
         'BDESVC'     = 4  # BitLocker (DO NOT use on BitLocker/Device-Encryption systems)
         'CloudIdSvc' = 4  # Microsoft Cloud Identity Service (Microsoft-account features)
     }
+
+    # ---- v1.0.8 Lean background (formerly the Lean Background add-on profile) ----------------
+    # Ratings: Microsoft "Optimize services" (learn.microsoft.com/windows/iot/iot-enterprise/optimize/services).
+    # Per-user services are disabled through their template (Microsoft: "Per-user services in Windows").
+    # Recommended ('lean-background', checked): contacts / mail / calendar data. Their apps (People,
+    # Mail/Calendar, Outlook) are removed by Amethyst. Lost: contacts in Share and search results.
+    'LeanContacts' = [ordered]@{
+        'PimIndexMaintenanceSvc' = 4  # Contact Data (template)
+        'UnistoreSvc'            = 4  # User Data Storage (template)
+        'UserDataSvc'            = 4  # User Data Access (template)
+    }
+    # Opt-in ('lean-diagnostics'): troubleshooters, network "Diagnose", resource-exhaustion detection.
+    'LeanDiagnostics' = [ordered]@{
+        'DPS'            = 4  # Diagnostic Policy Service
+        'WdiServiceHost' = 4  # Diagnostic Service Host
+        'WdiSystemHost'  = 4  # Diagnostic System Host
+    }
+    # Opt-in ('lean-gamedvr'): Game Bar record / broadcast / screenshot.
+    'LeanGameDVR' = [ordered]@{
+        'BcastDVRUserService' = 4  # GameDVR and Broadcast User Service (template)
+    }
+    # Opt-in ('lean-clipboard'): Win+V history, pinned clips, clipboard sync. Plain copy/paste keeps working.
+    'LeanClipboard' = [ordered]@{
+        'cbdhsvc' = 4  # Clipboard User Service (template)
+    }
+    # Opt-in ('lean-whesvc'): local performance / power / thermal trace collection (no security role).
+    'LeanWhesvc' = [ordered]@{
+        'whesvc' = 4  # Windows Health and Optimized Experiences
+    }
+    # Opt-in ('lean-xbox'): Xbox app, Game Pass, Xbox sign-in in Store games, cloud saves, party chat,
+    # IPv6 transition tunnels. XboxGipSvc and GameInputSvc are NOT touched (controllers keep working).
+    'LeanXbox' = [ordered]@{
+        'XblAuthManager' = 4  # Xbox Live Auth Manager
+        'XblGameSave'    = 4  # Xbox Live Game Save
+        'XboxNetApiSvc'  = 4  # Xbox Live Networking Service
+        'iphlpsvc'       = 4  # IP Helper (Teredo / 6to4 / IP-HTTPS)
+    }
 }
 
 # Safety rail: these are never modified, even if someone adds them to a list above.
