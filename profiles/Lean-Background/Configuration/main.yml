@@ -1,0 +1,44 @@
+title: Lean Background
+description: Amethyst add-on profile. Service startup changes only (Amethyst Toolkit records and rolls them back). Services that do not exist on this PC are skipped and reported. Undo sets every service back to its Windows default; if Undo and options are both selected, the options run first and Undo then restores the defaults.
+privilege: trustedInstaller
+actions:
+  # Source for every rating below: Microsoft, "Optimize services" for Windows IoT Enterprise
+  # (learn.microsoft.com/windows/iot/iot-enterprise/optimize/services). Per-user services are
+  # disabled through their template, the method Microsoft documents in "Per-user services in Windows":
+  # Windows still creates the per-user copy at sign-in, but stopped and disabled.
+
+  # ---- Contacts / mail / calendar data (default on) -------------------------------------------
+  # Microsoft: OK to disable. Consumers on stock Windows are the People, Mail/Calendar and Outlook
+  # apps, all removed by Amethyst OS. Lost: contacts in the Share window and in search results,
+  # and any third-party Store app that reads Windows contacts/calendars. Windows default: Manual (3).
+  - !status: {status: 'Turning off contacts and mail data services', option: 'lean-contacts'}
+  - !service: {name: 'PimIndexMaintenanceSvc', operation: change, startup: 4, option: 'lean-contacts'}
+  - !service: {name: 'UnistoreSvc', operation: change, startup: 4, option: 'lean-contacts'}
+  - !service: {name: 'UserDataSvc', operation: change, startup: 4, option: 'lean-contacts'}
+
+  # ---- Diagnostics (optional) -----------------------------------------------------------------
+  # DPS is Automatic and always running; the two hosts start when it detects a problem.
+  # Microsoft rates them "Don't disable" for IoT devices, which is why Amethyst OS 1.0.8 keeps them
+  # at Windows defaults and this is opt-in. Lost: troubleshooters, "Diagnose" for network problems,
+  # resource-exhaustion (low memory / disk) detection. Windows defaults: DPS 2, hosts 3.
+  - !status: {status: 'Turning off diagnostics services', option: 'lean-diagnostics'}
+  - !service: {name: 'DPS', operation: change, startup: 4, option: 'lean-diagnostics'}
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 4, option: 'lean-diagnostics'}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 4, option: 'lean-diagnostics'}
+
+  # ---- Game DVR user service (optional) -------------------------------------------------------
+  # Microsoft: OK to disable. Starts when a game runs (one svchost per signed-in user). Amethyst OS
+  # already turns background recording off. Lost: Game Bar record / broadcast / screenshot.
+  # Game Bar overlay, widgets, Game Mode, controllers and anti-cheat keep working. Default: Manual (3).
+  - !status: {status: 'Turning off the Game DVR user service', option: 'lean-gamedvr'}
+  - !service: {name: 'BcastDVRUserService', operation: change, startup: 4, option: 'lean-gamedvr'}
+
+  # ---- Undo: Windows defaults -----------------------------------------------------------------
+  - !status: {status: 'Restoring Windows default service settings', option: 'undo'}
+  - !service: {name: 'PimIndexMaintenanceSvc', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'UnistoreSvc', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'UserDataSvc', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'DPS', operation: change, startup: 2, option: 'undo'}
+  - !service: {name: 'WdiServiceHost', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'WdiSystemHost', operation: change, startup: 3, option: 'undo'}
+  - !service: {name: 'BcastDVRUserService', operation: change, startup: 3, option: 'undo'}

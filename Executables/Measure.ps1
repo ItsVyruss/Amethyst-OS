@@ -39,6 +39,11 @@ if ($Compare) {
             Percent = if ($x -and $null -ne $y) { '{0:+0.0;-0.0;0}%' -f ((([double]$y - [double]$x) / [double]$x) * 100) } else { 'n/a' } }
     }
     $rows | Format-Table -AutoSize
+    # Which services account for the difference (only names; nothing is hidden or filtered).
+    $sa = @($a.RunningServiceList); $sb = @($b.RunningServiceList)
+    $gone = @($sa | Where-Object { $_ -notin $sb }); $new = @($sb | Where-Object { $_ -notin $sa })
+    Write-Host ("Running before but not after ({0}): {1}" -f $gone.Count, ($(if ($gone.Count) { $gone -join ', ' } else { '-' })))
+    Write-Host ("Running after but not before ({0}): {1}" -f $new.Count, ($(if ($new.Count) { $new -join ', ' } else { '-' })))
     exit 0
 }
 

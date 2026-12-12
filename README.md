@@ -11,6 +11,9 @@ Amethyst OS Does NOT Require a Windows reinstall, it applies our tweaks to your 
 - Choose Brave Browser (More options soon!)
 - Restart when it's done.
 
+# Measure it yourself
+[tools/Measure-Amethyst.ps1](tools/Measure-Amethyst.ps1) records idle RAM, process count, services, startup entries, idle CPU and boot time. Run it before and after applying Amethyst OS (same PC, same wait): `-Label before`, `-Label after`, then `-Compare before.json,after.json`.
+
 # Power plan only
 Want just the Amethyst power plan without the full playbook? Amethyst OS already includes it, so this is only for PCs where you do not apply the playbook.
 - Download [tools/Apply-AmethystPowerPlan.ps1](tools/Apply-AmethystPowerPlan.ps1).
