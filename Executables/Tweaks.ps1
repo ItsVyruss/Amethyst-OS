@@ -11,7 +11,8 @@
 #    .\Tweaks.ps1 -Mode Undo  -Id exp-classic-context-menu
 #    .\Tweaks.ps1 -Mode Undo  -All                   undo every tweak that has a recorded original
 #    .\Tweaks.ps1 -Mode Menu                         pick tweaks in a grid, then apply or undo
-#  Experimental tweaks need -AllowExperimental when selected by -Id.
+#  Experimental tweaks need -AllowExperimental when selected by -Id (there are none at the moment).
+#  Retired tweaks are never applied; undo them with  .\Tweaks.ps1 -Mode Undo -Option retired
 #
 #  Safety model
 #    - Before a registry value is changed for the first time, its original state (type + data, or
@@ -291,7 +292,7 @@ function Restore-AmStartupApproved([string]$Id) {
 
 # ------------------------------------------------------------------ catalog --------------------
 . "$PSScriptRoot\TweakCatalog.ps1"
-$tierOrder = @{ Safe = 0; Recommended = 1; Advanced = 2; Experimental = 3 }
+$tierOrder = @{ Safe = 0; Recommended = 1; Advanced = 2; Experimental = 3; Retired = 4 }
 
 function Get-AmSupport($t) {
     if ($t.MinBuild -and $script:AmEnv.Build -lt $t.MinBuild) { return "needs build $($t.MinBuild)+ (this PC: $($script:AmEnv.Build))" }
@@ -334,6 +335,7 @@ function Get-AmTweakState($t) {
 }
 
 function Invoke-AmTweakApply($t) {
+    if ($t.Tier -eq 'Retired') { Write-AmLog SKIPPED "$($t.Id) - retired, can only be undone: $($t.RetiredReason)"; Add-AmHistory Apply $t.Id SKIPPED 'retired'; return }
     $why = Get-AmSupport $t
     if ($why) { Write-AmLog SKIPPED "$($t.Id) - $why"; Add-AmHistory Apply $t.Id SKIPPED $why; return }
     $state = Get-AmTweakState $t
@@ -430,7 +432,7 @@ function Get-AmStatusRows {
         [pscustomobject]@{
             Id = $t.Id; Tier = $t.Tier; Category = $t.Category; Option = $t.Option; Name = $t.Name
             State = $(if ($why) { 'Unsupported' } else { Get-AmTweakState $t })
-            Default = $(if ($t.Tier -in 'Safe', 'Recommended') { 'On' } else { 'Off' })
+            Default = $(if ($t.Tier -in 'Safe', 'Recommended') { 'On' } elseif ($t.Tier -eq 'Retired') { 'Retired' } else { 'Off' })
             Supported = $(if ($why) { "No: $why" } else { 'Yes' })
             Reversible = $t.Reversible; Restart = $t.Restart
             Benefit = $t.Benefit; Drawback = $t.Drawback; Compatibility = $t.Compat; Description = $t.Description
@@ -447,7 +449,9 @@ function Write-AmServiceGroupStatus {
         foreach ($s in $g.Value.GetEnumerator()) {
             $c = Read-AmRegValue ([Microsoft.Win32.Registry]::LocalMachine) "SYSTEM\CurrentControlSet\Services\$($s.Key)" 'Start'
             if (-not $c.Exists) { continue }
-            $present++; if ([int]$c.Value -eq [int]$s.Value) { $set++ }
+            $present++
+            # Target 4 = disabled. Any other target means "Windows default": every start type but Disabled is fine.
+            if (([int]$s.Value -eq 4) -eq ([int]$c.Value -eq 4)) { $set++ }
         }
         Write-Host ('  service group {0,-18} {1,3} of {2,3} present services at target start type' -f $g.Key, $set, $present)
     }

@@ -81,10 +81,9 @@ actions:
 
   - !run: {exeDir: true, exe: "EDGE.bat", weight: 20}
 
-  - !file:
-    path: "%ProgramFiles(x86)%\\Internet Explorer"
-  - !file:
-    path: "%ProgramW6432%\\Internet Explorer"
+    # REMOVED in v1.1.0: deleting the "Internet Explorer" program folders (and "Windows Mail" in the old
+    # files.yml). They are protected system files: deleting them made "sfc /scannow" report corruption and
+    # freed about 5 MB. sfc /scannow puts them back on PCs that ran an earlier build.
 
     # Removes ActiveX item in open with menu
   - !registryKey: {path: 'HKCR\Applications\iexplore.exe'}
@@ -353,14 +352,6 @@ actions:
   - !file: {path: "%windir%\\SysWOW64\\OneDriveSettingSyncProvider.dll"}
   - !file: {path: "%SystemDrive%\\OneDriveTemp"}
   - !file: {path: "%ProgramData%\\Microsoft OneDrive"}
-  
-    # ---------- PC Health Check
-  - !status: {status: 'Removing PC Health Check'}
 
-  - !file:
-    path: "%ProgramW6432%\\PCHealthCheck"
-
-   # ---------- NVIDIA Container
-   # Moved to services.yml / ServiceList.ps1 (NvTelemetryContainer, NvContainerLocalSystem).
-   # "sc.exe stop/config" returned error 1060 on every PC without these NVIDIA services, which
-   # was reported as a failed feature.
+    # REMOVED in v1.1.0: deleting the PC Health Check folder. It is a normal MSI app (uninstall it in
+    # Settings > Apps); deleting only its folder left a broken uninstall entry.

@@ -1,0 +1,10 @@
+title: Repair
+description: Undoes hardware-level changes of earlier Amethyst builds
+actions:
+  - !status: {status: 'Undoing changes of earlier Amethyst versions'}
+  - !powerShell:
+      command: '& .\Repair.ps1; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}

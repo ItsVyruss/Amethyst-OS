@@ -1,18 +1,31 @@
 title: Power
-description: Power plan and (opt-in) device power-saving tweaks
+description: Power plan and (opt-in) network adapter power setting
 actions:
   - !status: {status: 'Configuring power plan'}
-  # pow.bat existed but was never run. Fixed version: creates/reuses the "Amethyst" plan,
-  # plugged-in (AC) settings only, does not delete the built-in plans. Original plan is saved
-  # by Backup.ps1 and re-activated by Restore.ps1.
-  - !cmd: {exeDir: true, command: 'pow.bat', wait: true, handleExitCodes: {'!0': error}}
-
-  # OPT-IN: device-level power saving off (replaces powersaving.bat, see PowerSaving.ps1).
-  - !status: {status: 'Disabling device power saving (advanced)', option: 'device-powersaving'}
+  # Default: Windows' own plan. An "Amethyst" plan of an earlier build is replaced and deleted.
   - !powerShell:
-      option: 'device-powersaving'
-      command: '& .\PowerSaving.ps1; exit $LASTEXITCODE'
+      option: '!max-performance-power'
+      command: '& .\Power.ps1 -Mode Default; exit $LASTEXITCODE'
       exeDir: true
       wait: true
-      weight: 10
+      weight: 2
+      handleExitCodes: {'!0': error}
+  # OPT-IN: maximum clocks while plugged in. Not applied on CPUs that need core parking (see Power.ps1).
+  - !powerShell:
+      option: 'max-performance-power'
+      command: '& .\Power.ps1 -Mode Max; exit $LASTEXITCODE'
+      exeDir: true
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  # OPT-IN: fix for wired connections that drop out (replaces network.bat, see Network.ps1).
+  - !status: {status: 'Turning off Energy-Efficient Ethernet', option: 'nic-eee-off'}
+  - !powerShell:
+      option: 'nic-eee-off'
+      command: '& .\Network.ps1; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
       handleExitCodes: {'!0': error}

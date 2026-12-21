@@ -87,7 +87,7 @@ if (Test-Path $bindCsv) {
     }
 }
 
-# ---- Device power-saving values (only if the opt-in PowerSaving.ps1 ran) -------------------------
+# ---- Device power-saving values (only if v1.0.5 - v1.0.8 changed them) -------------------------
 $psCsv = Join-Path $script:AmBackupRoot 'powersaving-original.csv'
 if (Test-Path $psCsv) {
     foreach ($row in Import-Csv $psCsv) {
@@ -112,6 +112,8 @@ foreach ($reg in Get-ChildItem $BackupDir -Filter *.reg | Where-Object Name -ne 
 $pwr = Join-Path $BackupDir 'power-active.txt'
 if (Test-Path $pwr) {
     $guid = (Get-Content $pwr -Raw).Trim()
+    # The recorded plan can be Amethyst's own (backup folder deleted between two runs): use Balanced.
+    if ($guid -eq '11111111-1111-1111-1111-111111111111') { $guid = '381b4222-f694-41f0-9685-ff5bb260df2e' }
     & powercfg.exe /setactive $guid 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) {
         & powercfg.exe /import (Join-Path $BackupDir 'power-active.pow') $guid 2>&1 | Out-Null

@@ -2,7 +2,7 @@
 # Usage: Services.ps1 -Group <group name from ServiceList.ps1>
 # Runs as TrustedInstaller (AME default) so protected service keys can be written.
 # -DryRun: report what would change, write nothing.
-param([Parameter(Mandatory)][ValidateSet('Default','NoPrinting','NoSearchIndex','AdvancedSysMain','AdvancedCDP','AdvancedDrivers','AdvancedServices','NoLanSharing','NoSensors','LeanContacts','LeanDiagnostics','LeanGameDVR','LeanClipboard','LeanWhesvc','LeanXbox')][string]$Group, [switch]$DryRun)
+param([Parameter(Mandatory)][ValidateSet('Default','NoPrinting','NoSearchIndex','AdvancedCDP','NoLanSharing','NoSensors','LeanContacts','LeanDiagnostics','LeanGameDVR','LeanClipboard','LeanWhesvc','LeanXbox')][string]$Group, [switch]$DryRun)
 
 . "$PSScriptRoot\Common.ps1"
 . "$PSScriptRoot\ServiceList.ps1"
@@ -17,6 +17,11 @@ if (-not $DryRun -and -not (Test-AmBackupPresent)) {
 $svcRoot = 'HKLM:\SYSTEM\CurrentControlSet\Services'
 $script:AmHasBattery = @(Get-CimInstance -ClassName Win32_Battery -ErrorAction SilentlyContinue).Count -gt 0
 
+# Start types before Amethyst's first run (used to put services back that an earlier build disabled).
+$script:AmOriginalStart = @{}
+$origCsv = Join-Path $script:AmOriginalDir 'services.csv'
+if (Test-Path $origCsv) { Import-Csv $origCsv | ForEach-Object { $script:AmOriginalStart[$_.Name] = [int]$_.Start } }
+
 function Set-AmServiceStart([string]$Name, [int]$Start) {
     $key = Join-Path $svcRoot $Name
     if (-not (Test-Path $key)) { Write-AmLog SKIPPED "$Name - not present on this build/hardware"; return }
@@ -25,30 +30,19 @@ function Set-AmServiceStart([string]$Name, [int]$Start) {
     $current = (Get-ItemProperty -Path $key -Name Start -ErrorAction SilentlyContinue).Start
     if ($null -eq $current) { Write-AmLog SKIPPED "$Name - has no Start value (not a real service entry)"; return }
     if ([int]$current -eq 0) { Write-AmLog SKIPPED "$Name - boot-start driver (Start=0), refusing to disable"; return }
+    if ($Start -ne 4) {
+        # Back to the Windows default: only when it is Disabled now. Any other start type is Windows'
+        # or the user's own choice. The recorded original wins over the listed default.
+        if ([int]$current -ne 4) { Write-AmLog ALREADY "$Name - enabled (Start $current)"; return }
+        if ($script:AmOriginalStart.ContainsKey($Name) -and $script:AmOriginalStart[$Name] -ne 4) { $Start = $script:AmOriginalStart[$Name] }
+    }
     if ([int]$current -eq $Start) { Write-AmLog ALREADY "$Name - Start already $Start"; return }
 
-    # ACPI helper drivers (AdvancedDrivers): on laptops/tablets they carry brightness and OEM
-    # hotkeys (WmiAcpi), platform thermal/idle control (acpipagr), power metering (AcpiPmi) and
-    # wake timers (acpitime). Never disabled when a battery is present.
-    if ($Start -eq 4 -and $Name -in 'WmiAcpi','acpipagr','AcpiPmi','acpitime' -and $script:AmHasBattery) {
-        Write-AmLog SKIPPED "$Name - a battery was detected (laptop/tablet); ACPI helper drivers stay enabled"; return
-    }
     # Sensor services (NoSensors, option advanced-system = "Desktop system tweaks"): on laptops and
     # tablets they drive auto-rotate, adaptive brightness and lid/hinge posture. The option's other
     # tweaks are DesktopOnly in TweakCatalog.ps1; the services follow the same rule.
     if ($Start -eq 4 -and $Group -eq 'NoSensors' -and $script:AmHasBattery) {
         Write-AmLog SKIPPED "$Name - a battery was detected (laptop/tablet); sensor services stay enabled"; return
-    }
-
-    # BitLocker service: never disable it while any volume is encrypted or being encrypted
-    # (BitLocker / Device Encryption). It manages auto-unlock, protector changes and suspension
-    # for firmware updates. Unknown state (WMI unavailable) is treated as "encrypted".
-    if ($Name -eq 'BDESVC' -and $Start -eq 4) {
-        try {
-            $enc = @(Get-CimInstance -Namespace 'root/cimv2/Security/MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -ErrorAction Stop |
-                     Where-Object { $_.ProtectionStatus -ne 0 -or $_.ConversionStatus -ne 0 })
-        } catch { $enc = @('unknown') }
-        if ($enc.Count) { Write-AmLog SKIPPED "$Name - BitLocker / Device Encryption is in use (or its state could not be read); not disabled"; return }
     }
 
     # Dependency check: never disable a service that an AUTOMATIC service still depends on, unless
@@ -73,7 +67,7 @@ function Set-AmServiceStart([string]$Name, [int]$Start) {
         else { Write-AmLog FAILED "$Name - write succeeded but value reads back as $verify" }
     } catch {
         # Fall back to the Service Control Manager (handles some ACL-protected services)
-        $mode = @{2='auto';3='demand';4='disabled'}[$Start]
+        $mode = @{0='boot';1='system';2='auto';3='demand';4='disabled'}[$Start]
         $out = & sc.exe config "$Name" start= $mode 2>&1
         if ($LASTEXITCODE -eq 0) { Write-AmLog APPLIED "$Name - Start $current -> $Start (via sc.exe)" }
         else { Write-AmLog FAILED "$Name - $($_.Exception.Message) / sc.exe: $out" }
