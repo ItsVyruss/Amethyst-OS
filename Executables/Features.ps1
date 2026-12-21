@@ -19,8 +19,6 @@ $features = [ordered]@{
     'TelnetClient'                      = 'Telnet client'
     'TFTP'                              = 'TFTP client'
     'MicrosoftWindowsPowerShellV2Root'  = 'PowerShell 2.0 (removed from newer builds)'
-    'WorkFolders-Client'                = 'Work Folders client (enterprise file sync)'
-    'Printing-XPSServices-Features'     = 'XPS Services (Microsoft XPS Document Writer printer)'
     'Recall'                            = 'Recall snapshots (Copilot+ PCs; already blocked by policy)'
 }
 
@@ -43,15 +41,24 @@ foreach ($f in $features.GetEnumerator()) {
     }
 }
 
+# Turned off by earlier builds without a benefit (nothing runs in the background): back on where they were
+# on before Amethyst.
+$featCsv = Join-Path $script:AmOriginalDir 'features.csv'
+if (Test-Path $featCsv) {
+    foreach ($row in Import-Csv $featCsv | Where-Object { $_.State -eq 'Enabled' -and $_.FeatureName -in 'WorkFolders-Client', 'Printing-XPSServices-Features' }) {
+        $f = Get-WindowsOptionalFeature -Online -FeatureName $row.FeatureName -ErrorAction SilentlyContinue
+        if (-not $f -or $f.State -in 'Enabled', 'EnablePending') { continue }
+        try { Enable-WindowsOptionalFeature -Online -FeatureName $row.FeatureName -All -NoRestart -ErrorAction Stop | Out-Null; Write-AmLog APPLIED "$($row.FeatureName) - on again (Windows default)" }
+        catch { Write-AmLog WARN "$($row.FeatureName) - could not be turned on again: $($_.Exception.Message)" }
+    }
+}
+
 # ---- Optional capabilities (Features on Demand) ------------------------------------------------
 # Removed with Remove-WindowsCapability (supported servicing operation; can be added back with
 # Add-WindowsCapability or Settings > System > Optional features - needs Windows Update access).
 # The original state is recorded once in capabilities-original.csv and used by Restore.ps1.
 $capabilities = [ordered]@{
-    'MathRecognizer~'           = 'Math Input Panel'
     'Browser.InternetExplorer~' = 'Internet Explorer mode files (Edge is removed)'
-    'App.StepsRecorder~'        = 'Steps Recorder (deprecated)'
-    'Microsoft.Windows.WordPad~'= 'WordPad (deprecated)'
 }
 $capCsv = Join-Path $script:AmBackupRoot 'capabilities-original.csv'
 $allCaps = @()

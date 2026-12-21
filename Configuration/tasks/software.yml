@@ -1,18 +1,20 @@
 title: Software
 actions:
-  # All installs go through Install.ps1: it downloads to %SystemRoot%\Temp\Amethyst (same path
-  # for every account), waits for the installer, and maps "restart required" (3010) /
-  # "already installed" (1638) to success. Any real failure is shown as an error.
+  # All installs go through Install.ps1. It retries failed downloads, checks the HTTP response, size and
+  # file type, and runs a file only when it matches the checksum published by the project (7-Zip, Helium,
+  # LibreWolf) or carries the publisher's valid signature (Microsoft, Brave). No tokens or accounts are
+  # used. "Restart required" (3010) and "newer version installed" (1638) count as success; any real
+  # failure is shown as an error, with the reason in AmethystBackup\Amethyst-Apply.log.
   - !status: {status: 'Installing Visual C++ Redistributable Runtimes'}
   - !powerShell:
-      command: "& .\\Install.ps1 -Name 'VCRedist_x64' -Url 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -Arguments '/install /quiet /norestart' -SuccessCodes 0,1638,3010 -RequireSigner 'Microsoft Corporation'; exit $LASTEXITCODE"
+      command: "& .\\Install.ps1 -Name 'VCRedist_x64' -Url 'https://aka.ms/vc14/vc_redist.x64.exe' -Arguments '/install /quiet /norestart' -SuccessCodes 0,1638,3010 -RequireSigner 'Microsoft Corporation'; exit $LASTEXITCODE"
       exeDir: true
       runas: currentUserElevated
       wait: true
       weight: 20
       handleExitCodes: {'!0': error}
   - !powerShell:
-      command: "& .\\Install.ps1 -Name 'VCRedist_x86' -Url 'https://aka.ms/vs/17/release/vc_redist.x86.exe' -Arguments '/install /quiet /norestart' -SuccessCodes 0,1638,3010 -RequireSigner 'Microsoft Corporation'; exit $LASTEXITCODE"
+      command: "& .\\Install.ps1 -Name 'VCRedist_x86' -Url 'https://aka.ms/vc14/vc_redist.x86.exe' -Arguments '/install /quiet /norestart' -SuccessCodes 0,1638,3010 -RequireSigner 'Microsoft Corporation'; exit $LASTEXITCODE"
       exeDir: true
       runas: currentUserElevated
       wait: true
@@ -21,7 +23,7 @@ actions:
 
   - !status: {status: 'Installing 7-Zip'}
   - !powerShell:
-      command: "& .\\Install.ps1 -Name '7-Zip' -GitHubRepo 'ip7z/7zip' -AssetRegex '^7z\\d+-x64\\.exe$' -Arguments '/S'; exit $LASTEXITCODE"
+      command: "& .\\Install.ps1 -Name '7-Zip' -GitHubRepo 'ip7z/7zip' -AssetRegex '^7z\\d+-x64\\.exe$' -Arguments '/S' -InstalledFile '%ProgramFiles%\\7-Zip\\7z.exe'; exit $LASTEXITCODE"
       exeDir: true
       runas: currentUserElevated
       wait: true
@@ -31,7 +33,7 @@ actions:
   - !status: {status: 'Installing Brave', option: 'brave-browser'}
   - !powerShell:
       option: 'brave-browser'
-      command: "& .\\Install.ps1 -Name 'Brave' -Url 'https://laptop-updates.brave.com/latest/winx64' -Arguments '/silent /install' -TimeoutMinutes 20; exit $LASTEXITCODE"
+      command: "& .\\Install.ps1 -Name 'Brave' -Url 'https://laptop-updates.brave.com/latest/winx64' -Arguments '/silent /install' -TimeoutMinutes 20 -RequireSigner 'Brave Software'; exit $LASTEXITCODE"
       exeDir: true
       runas: currentUserElevated
       wait: true

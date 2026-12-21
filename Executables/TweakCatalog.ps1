@@ -2,10 +2,11 @@
 #  Amethyst tweak catalog (data only). Loaded by Tweaks.ps1.
 #
 #  Every tweak is one hashtable:
-#    Id, Name, Category, Tier (Safe | Recommended | Advanced | Experimental), Option (the
+#    Id, Name, Category, Tier (Safe | Recommended | Advanced | Retired), Option (the
 #    playbook.conf option that applies it; 'core' = always applied), Description, Benefit,
 #    Drawback, Compat, Reversible (Yes | Partial | No), Restart (None | Explorer | SignOut | Reboot)
 #    Optional: MinBuild, MaxBuild, DesktopOnly, Requires {scriptblock returning a skip reason or $null}
+#    Retired = never applied any more, only undone where an earlier build applied it (RetiredReason).
 #    Reg   = registry values (New-AmReg). Original values are recorded before the first change and
 #            restored exactly by Undo (a value that did not exist is deleted again).
 #    Apply / Undo / Test = scriptblocks for tweaks that are not plain registry values.
@@ -185,7 +186,8 @@ $AmTweaks = @(
    Reg = @( (New-AmReg 'HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' 'EnableICMPRedirect' 0) ) }
 
 @{ Id = 'storage-last-access'; Name = 'Disable NTFS last-access timestamps'; Category = 'Storage'
-   Tier = 'Safe'; Option = 'core'; Reversible = 'Yes'; Restart = 'Reboot'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'Reboot'
+   RetiredReason = 'Windows already manages this by itself and turns the timestamps off on large volumes.'
    Description = 'NtfsDisableLastAccessUpdate = 0x80000001 (user-managed, disabled).'
    Benefit = 'Removes a metadata write on every file read (Windows already does this on most volumes > 128 GB).'
    Drawback = 'Tools that sort by "date accessed" stop updating it.'
@@ -344,14 +346,13 @@ $AmTweaks = @(
 
 @{ Id = 'exp-context-menu-entries'; Name = 'Remove unneeded context menu entries'; Category = 'Explorer'
    Tier = 'Recommended'; Option = 'explorer-cleanup'; Reversible = 'Yes'; Restart = 'Explorer'
-   Description = 'Blocks (does not delete) these shell extensions: Share, Give access to, Include in library, Restore previous versions, Cast to device, Troubleshoot compatibility, Ask Copilot.'
+   Description = 'Blocks (does not delete) these shell extensions: Share, Give access to, Include in library, Cast to device, Troubleshoot compatibility, Ask Copilot.'
    Benefit = 'Shorter menus that open faster (fewer handlers loaded).'
-   Drawback = 'Those entries disappear; "Previous Versions" tab in Properties is hidden too (File History is disabled anyway).'
+   Drawback = 'Those entries disappear.'
    Compat = 'All supported builds. Unknown/absent extensions are simply not loaded.'
    Reg = @( (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{e2bf9676-5f8f-435c-97eb-11607a5bedf7}' '' 'String')
             (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{f81e9010-6ea4-11ce-a7ff-00aa003ca9f6}' '' 'String')
             (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{3dad6c5d-2167-4cae-9914-f99e41c12cfa}' '' 'String')
-            (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{596AB062-B4D2-4215-9F74-E9109B0A8153}' '' 'String')
             (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{7AD84985-87B4-4a16-BE58-8B72A5B390F7}' '' 'String')
             (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{1d27f844-3a1f-4410-85ac-14651078412d}' '' 'String')
             (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}' '' 'String') ) }
@@ -447,7 +448,8 @@ $AmTweaks = @(
             (New-AmReg 'HKCU\Control Panel\Accessibility\ToggleKeys' 'Flags' '58' 'String') ) }
 
 @{ Id = 'game-mmcss-responsiveness'; Name = 'Multimedia scheduler: reserve 10% instead of 20% for background'; Category = 'Gaming'
-   Tier = 'Recommended'; Option = 'gaming-input'; Reversible = 'Yes'; Restart = 'Reboot'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'Reboot'
+   RetiredReason = 'Only affects threads registered with the multimedia scheduler (mostly audio), not game rendering; no measured gain.'
    Description = 'SystemProfile SystemResponsiveness = 10 (Microsoft default 20).'
    Benefit = 'MMCSS-registered audio/game threads may use more CPU time when the CPU is saturated.'
    Drawback = 'Background tasks get less CPU under full load. Small effect; no effect on idle RAM.'
@@ -664,7 +666,8 @@ $AmTweaks = @(
    } }
 
 @{ Id = 'adv-power-throttling-off'; Name = 'Disable background power throttling'; Category = 'CPU & Power'
-   Tier = 'Advanced'; Option = 'advanced-system'; Reversible = 'Yes'; Restart = 'Reboot'; DesktopOnly = $true
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'Reboot'; DesktopOnly = $true
+   RetiredReason = 'Works against the Windows scheduler (background work competes with the game). Per app: powercfg /powerthrottling disable /path <exe>.'
    Description = 'PowerThrottling PowerThrottlingOff = 1: background processes are no longer forced onto efficiency cores / low clocks (EcoQoS).'
    Benefit = 'Background tools (recording, voice chat, launchers) are not slowed down on hybrid CPUs.'
    Drawback = 'Higher power use and heat; desktops only (skipped when a battery is detected).'
@@ -672,7 +675,8 @@ $AmTweaks = @(
    Reg = @( (New-AmReg 'HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling' 'PowerThrottlingOff' 1) ) }
 
 @{ Id = 'adv-8dot3-off'; Name = 'Stop creating 8.3 short file names'; Category = 'Storage'
-   Tier = 'Advanced'; Option = 'advanced-system'; Reversible = 'Yes'; Restart = 'Reboot'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'Reboot'
+   RetiredReason = 'Only noticeable in folders with a very large number of files; can break old installers.'
    Description = 'NtfsDisable8dot3NameCreation = 1 (default 2 = per volume). Existing short names are kept.'
    Benefit = 'Faster file creation in large folders.'
    Drawback = 'Very old 16-bit era installers or scripts that rely on PROGRA~1 style names for NEW files may fail.'
@@ -696,7 +700,7 @@ $AmTweaks = @(
    Undo  = { Restore-AmShortcuts -Id 'adv-start-accessibility-shortcuts' } }
 
 # ================================ v1.0.8 EXTRAS (formerly the add-on profiles) =====================
-# Evidence, test steps and the rejected list: docs/EXTRA-TWEAKS.md.
+# Classification of every tweak: docs/TWEAK-REFERENCE.md.
 
 @{ Id = 'exp-folder-discovery-off'; Name = 'Turn off automatic folder type discovery'; Category = 'Explorer'
    Tier = 'Recommended'; Option = 'explorer-speed'; Reversible = 'Yes'; Restart = 'Explorer'
@@ -763,7 +767,7 @@ $AmTweaks = @(
    Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'PreventIndexOnBattery' 1) ) }
 
 @{ Id = 'game-dvr-policy-off'; Name = 'Game recording and broadcasting off for every account'; Category = 'Gaming'
-   Tier = 'Recommended'; Option = 'gaming-extras'; Reversible = 'Yes'; Restart = 'None'
+   Tier = 'Advanced'; Option = 'gaming-extras'; Reversible = 'Yes'; Restart = 'None'
    Description = 'Policy "Enables or disables Windows Game Recording and Broadcasting" = disabled (AllowGameDVR = 0; CIS / DISA STIG).'
    Benefit = 'Background recording stays off for all accounts, including new ones; the Xbox app cannot turn it back on.'
    Drawback = 'Game Bar Record / Broadcast and Win+Alt+R are unavailable. Overlay, Game Mode and controllers keep working.'
@@ -810,10 +814,11 @@ $AmTweaks = @(
    Compat = 'All supported builds.'
    Reg = @( (New-AmReg 'HKCU\Software\Microsoft\GameBar' 'UseNexusForGameBarEnabled' 0) ) }
 
-# ================================ EXPERIMENTAL (unchecked, explicit opt-in) =======================
+# ================================ RETIRED (undo only) =============================================
 
 @{ Id = 'exp-start-hide-recommended'; Name = 'Hide the Start "Recommended" section on Home/Pro'; Category = 'Start Menu'
-   Tier = 'Experimental'; Option = 'experimental-start'; Reversible = 'Yes'; Restart = 'SignOut'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'SignOut'
+   RetiredReason = 'Unsupported: marks the PC as an Education device.'
    Description = 'Sets the MDM HideRecommendedSection policy and marks the device as an Education environment (IsEducationEnvironment = 1), the only way Windows honours that policy outside Education/SE editions.'
    Benefit = 'Start shows only the (empty) pinned area and All apps.'
    Drawback = 'Unofficial: the Education flag may change other Education-specific defaults and may stop working after an update. Not verified on every build.'
@@ -823,11 +828,21 @@ $AmTweaks = @(
             (New-AmReg 'HKLM\SOFTWARE\Microsoft\PolicyManager\current\device\Education' 'IsEducationEnvironment' 1) ) }
 
 @{ Id = 'exp-global-timer-resolution'; Name = 'Allow global timer-resolution requests'; Category = 'Gaming'
-   Tier = 'Experimental'; Option = 'experimental-timer'; Reversible = 'Yes'; Restart = 'Reboot'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'Reboot'
+   RetiredReason = 'Unverified benefit, higher idle power use; global timer changes are out of scope.'
    Description = 'kernel GlobalTimerResolutionRequests = 1: a timer resolution requested by one process (for example 1 ms by a game or tool) applies system-wide again, as before Windows 10 2004.'
    Benefit = 'Can reduce frame-pacing jitter for games/tools that rely on the old global behaviour.'
    Drawback = 'Higher idle power use while any app requests a high resolution; benefit is game-specific and unverified.'
    Compat = 'Windows 11 (22000+) / Server 2022+ only.'
    MinBuild = 22000
    Reg = @( (New-AmReg 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' 'GlobalTimerResolutionRequests' 1) ) }
+
+@{ Id = 'exp-block-previous-versions'; Name = 'Hide "Restore previous versions"'; Category = 'Explorer'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'Explorer'
+   RetiredReason = 'Hid a recovery feature (File History and restore points). Was part of exp-context-menu-entries.'
+   Description = 'Blocked the Previous Versions shell extension.'
+   Benefit = 'None worth losing a recovery feature for.'
+   Drawback = 'The Previous Versions tab in Properties was missing.'
+   Compat = 'All supported builds.'
+   Reg = @( (New-AmReg 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked' '{596AB062-B4D2-4215-9F74-E9109B0A8153}' '' 'String') ) }
 )

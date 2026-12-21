@@ -7,6 +7,17 @@ actions:
   # writes, verifies, and logs APPLIED / ALREADY / SKIPPED / FAILED (with the reason) to
   # C:\AmethystBackup\Amethyst-Apply.log and C:\AmethystBackup\Tweaks\history.csv.
   # Exit code 1 = at least one tweak failed: AME shows an error, the playbook continues.
+  # Tweaks retired from the catalog are never applied; this puts the recorded original values back on PCs
+  # where an earlier build applied them. Everywhere else each entry reports SKIPPED.
+  - !status: {status: 'Undoing retired tweaks'}
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Undo -Option retired -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
   - !status: {status: 'Applying safe tweaks'}
   - !powerShell:
       command: '& .\Tweaks.ps1 -Mode Apply -Option core -IncludeDefaultProfile; exit $LASTEXITCODE'
@@ -107,26 +118,6 @@ actions:
       weight: 3
       handleExitCodes: {'!0': error}
 
-  - !status: {status: 'Applying experimental Start menu tweak', option: 'experimental-start'}
-  - !powerShell:
-      option: 'experimental-start'
-      command: '& .\Tweaks.ps1 -Mode Apply -Option experimental-start; exit $LASTEXITCODE'
-      exeDir: true
-      runas: currentUserElevated
-      wait: true
-      weight: 2
-      handleExitCodes: {'!0': error}
-
-  - !status: {status: 'Applying experimental timer tweak', option: 'experimental-timer'}
-  - !powerShell:
-      option: 'experimental-timer'
-      command: '& .\Tweaks.ps1 -Mode Apply -Option experimental-timer; exit $LASTEXITCODE'
-      exeDir: true
-      runas: currentUserElevated
-      wait: true
-      weight: 2
-      handleExitCodes: {'!0': error}
-
   # One-time cleanup last (DISM component cleanup can take several minutes).
   - !status: {status: 'Cleaning temporary files and the component store (this can take a while)', option: 'maintenance-cleanup'}
   - !powerShell:
@@ -136,16 +127,6 @@ actions:
       runas: currentUserElevated
       wait: true
       weight: 30
-      handleExitCodes: {'!0': error}
-
-  # Final per-tweak state report: C:\AmethystBackup\Tweaks-Status-after.csv
-  - !status: {status: 'Writing the tweak status report'}
-  - !powerShell:
-      command: '& .\Tweaks.ps1 -Mode Status -ReportName after; exit $LASTEXITCODE'
-      exeDir: true
-      runas: currentUserElevated
-      wait: true
-      weight: 2
       handleExitCodes: {'!0': error}
 
   # ---- v1.0.8 options (formerly the add-on profiles; entries in TweakCatalog.ps1) ----
@@ -213,6 +194,17 @@ actions:
   - !powerShell:
       option: 'no-controller-gamebar'
       command: '& .\Tweaks.ps1 -Mode Apply -Option no-controller-gamebar -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}
+
+  # Final per-tweak state report, LAST so that it includes every option above (in v1.0.8 it ran before
+  # the options below and listed them as not applied): C:\AmethystBackup\Tweaks-Status-after.csv
+  - !status: {status: 'Writing the tweak status report'}
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Status -ReportName after; exit $LASTEXITCODE'
       exeDir: true
       runas: currentUserElevated
       wait: true

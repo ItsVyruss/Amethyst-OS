@@ -15,7 +15,8 @@ actions:
   #   - Build-specific services (WSAIFabricSvc, CloudBackupRestoreSvc) and hardware-specific
   #     ones (intelpmt, Telemetry, NVIDIA) failed on systems where they do not exist.
   #   - NVIDIA used "sc.exe stop/config", which fails with 1060 when the service is absent.
-  #   - Low-level ACPI/bus/filter drivers and BitLocker/Themes/CloudId moved to opt-in groups.
+  #   - v1.1.0: the options for low-level drivers, BitLocker/Themes/Cloud Identity and SysMain are gone;
+  #     services that earlier builds disabled without a benefit go back to their original start type.
   #   - PRM (Platform Runtime Mechanism) removed entirely.
   - !powerShell:
       command: '& .\Services.ps1 -Group Default; exit $LASTEXITCODE'
@@ -42,15 +43,6 @@ actions:
       weight: 5
       handleExitCodes: {'!0': error}
 
-  - !status: {status: 'Disabling SysMain (advanced)', option: 'advanced-sysmain'}
-  - !powerShell:
-      option: 'advanced-sysmain'
-      command: '& .\Services.ps1 -Group AdvancedSysMain; exit $LASTEXITCODE'
-      exeDir: true
-      wait: true
-      weight: 5
-      handleExitCodes: {'!0': error}
-
   - !status: {status: 'Disabling Connected Devices Platform (advanced)', option: 'advanced-cdp'}
   - !powerShell:
       option: 'advanced-cdp'
@@ -58,24 +50,6 @@ actions:
       exeDir: true
       wait: true
       weight: 5
-      handleExitCodes: {'!0': error}
-
-  - !status: {status: 'Disabling low-level drivers (advanced)', option: 'advanced-drivers'}
-  - !powerShell:
-      option: 'advanced-drivers'
-      command: '& .\Services.ps1 -Group AdvancedDrivers; exit $LASTEXITCODE'
-      exeDir: true
-      wait: true
-      weight: 10
-      handleExitCodes: {'!0': error}
-
-  - !status: {status: 'Disabling optional services (advanced)', option: 'advanced-services'}
-  - !powerShell:
-      option: 'advanced-services'
-      command: '& .\Services.ps1 -Group AdvancedServices; exit $LASTEXITCODE'
-      exeDir: true
-      wait: true
-      weight: 10
       handleExitCodes: {'!0': error}
 
   - !status: {status: 'Disabling LAN sharing and discovery (advanced)', option: 'advanced-lan-sharing'}

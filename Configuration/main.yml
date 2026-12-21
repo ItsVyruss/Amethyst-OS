@@ -3,16 +3,17 @@ privilege: trustedInstaller
 actions:
   # 1. Backup + System Restore point. Halts the playbook if the backup cannot be made.
   - !task: {path: 'tasks\PIS.yml'}
-  # 2. Software needs Internet: install before network.bat (registry.yml) re-binds the NIC,
-  #    and before Edge is removed so a browser is always present.
+  # 2. Software needs Internet, and must be installed before Edge is removed so a browser is always
+  #    present (Check-Browser.ps1 halts the playbook otherwise).
   - !task: {path: 'tasks\software.yml'}
   - !task: {path: 'tasks\appx.yml'}
   - !task: {path: 'tasks\branding.yml'}
   - !task: {path: 'tasks\components.yml'}
-  - !task: {path: 'tasks\files.yml'}
   - !task: {path: 'tasks\features.yml'}
   - !task: {path: 'tasks\ntfs.yml'}
   - !task: {path: 'tasks\wallpaper.yml'}
+  # Undoes hardware changes of earlier Amethyst builds (does nothing on a PC that never had one).
+  - !task: {path: 'tasks\repair.yml'}
   - !task: {path: 'tasks\registry.yml'}
   - !task: {path: 'tasks\services.yml'}
   - !task: {path: 'tasks\scheduled.yml'}

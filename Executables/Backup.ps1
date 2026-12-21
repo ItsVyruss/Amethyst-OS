@@ -59,7 +59,7 @@ try {
     Write-AmLog APPLIED 'Optional feature states saved (features.csv)'
 } catch { Write-AmLog WARN "Optional feature snapshot failed: $_" }
 
-# ---- Network adapter bindings (network.bat unbinds protocols) ---------------------------------
+# ---- Network adapter bindings (changed by builds before v1.1.0) ---------------------------------
 try {
     Get-NetAdapterBinding -ErrorAction Stop | Select-Object Name, ComponentID, Enabled |
         Export-Csv -Path (Join-Path $dir 'netbindings.csv') -NoTypeInformation -Encoding UTF8
