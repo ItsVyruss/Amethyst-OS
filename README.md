@@ -25,13 +25,20 @@ Amethyst OS removes preinstalled apps and ads, reduces data collection and backg
 | Interface | Dark theme, clean Start menu, simpler File Explorer, fewer animations. |
 | Games | Game Mode, GPU scheduling, windowed-game optimizations, no mouse acceleration, no background recording. |
 
-It does **not** touch Defender, Firewall, Windows Update, the pagefile, memory compression, TRIM, timers or TCP settings, and it makes no FPS promises.
+With the ticked options it does **not** touch Defender, Firewall, Windows Update, the pagefile, memory compression, TRIM, timers or TCP settings, and it makes no FPS promises. Popular tweaks that do nothing or do harm are [listed with the reason](docs/LEFT-OUT.md).
 
 ## More tweaks
-The playbook adds more single tweaks that stay off until you pick them. Open `C:\AmethystBackup\Amethyst-Tweaks.cmd` to apply or undo them one by one. There are also [four profiles](docs/ENGINE.md#profiles) for the command line.
+Open `C:\AmethystBackup\Amethyst-Tweaks.cmd`. It is a text menu; nothing keeps running after you close it.
+
+- **Check this PC** finds what really slows it down, and suggests the tweaks that fit.
+- **Profiles:** sets for games, work, laptops, privacy or updates, and one that undoes other tweak tools.
+- **All tweaks** by category or search, each with its risk, drawback, Windows default and source. You see the present and the new value before anything changes.
+- **Startup programs**, **snapshots** (save, compare, go back), **export and import**, and a **report** as one HTML file.
+
+Everything also works from the [command line](docs/ENGINE.md).
 
 ## Undo
-- **One tweak:** `C:\AmethystBackup\Amethyst-Tweaks.cmd`
+- **One tweak, or everything from one run:** `C:\AmethystBackup\Amethyst-Tweaks.cmd` > Undo
 - **Everything that can be restored:** open PowerShell as administrator and run
   `powershell -ExecutionPolicy Bypass -File C:\AmethystBackup\Restore.ps1`
 - **Windows does not start:** run `C:\AmethystBackup\Restore-Offline.cmd` from the recovery environment, or use the restore point "Amethyst before playbook".
@@ -45,5 +52,5 @@ If something fails, the reason is in `C:\AmethystBackup\Amethyst-Apply.log`.
 - More: [audit and limitations](docs/AUDIT-v1.1.0.md#known-limitations).
 
 ## Tools
-- [Measure-Amethyst.ps1](tools/Measure-Amethyst.ps1) records idle RAM, processes, services, idle CPU and boot time. Run it with `-Label before` and `-Label after`, then `-Compare before.json,after.json`.
+- [Measure-Amethyst.ps1](tools/Measure-Amethyst.ps1) records idle RAM, processes, services, idle CPU and boot time. Run it with `-Label before` and `-Label after`, then `-Compare before.json,after.json`. It also compares frame times of a game: `-Frames "before-*.csv,after-*.csv"`.
 - [Apply-AmethystPowerPlan.ps1](tools/Apply-AmethystPowerPlan.ps1) adds only the optional "Maximum clocks while plugged in" power plan. Undo: `powercfg /setactive SCHEME_BALANCED`, then `powercfg /delete 11111111-1111-1111-1111-111111111111`.

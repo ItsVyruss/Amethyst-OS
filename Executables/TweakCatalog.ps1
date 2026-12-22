@@ -21,9 +21,10 @@
 
 function New-AmReg {
     param([Parameter(Mandatory)][string]$Key, [Parameter(Mandatory)][AllowEmptyString()][string]$Name,
-          $Value, [string]$Type = 'DWord', [switch]$Delete, [switch]$RequireKey, [string]$UndoDeleteKey)
+          $Value, [string]$Type = 'DWord', [switch]$Delete, [switch]$RequireKey, [string]$UndoDeleteKey, $Same, [switch]$SameMissing)
+    # Same / SameMissing (repairs): other values, or no value at all, that mean the same to Windows. They are left alone.
     @{ Key = $Key; Name = $Name; Value = $Value; Type = $Type; Delete = [bool]$Delete
-       RequireKey = [bool]$RequireKey; UndoDeleteKey = $UndoDeleteKey }
+       RequireKey = [bool]$RequireKey; UndoDeleteKey = $UndoDeleteKey; Same = @($Same | Where-Object { $null -ne $_ }); SameMissing = [bool]$SameMissing }
 }
 
 $AmTweaks = @(
@@ -408,10 +409,10 @@ $AmTweaks = @(
    Benefit = 'DX10/11 games in windowed/borderless mode use the flip model: lower latency, VRR and Auto HDR support.'
    Drawback = 'Very rare compatibility issues with old overlay tools.'
    Compat = 'Windows 11 all supported builds.'
-   Test  = { $c = Read-AmRegValue ([Microsoft.Win32.Registry]::CurrentUser) 'Software\Microsoft\DirectX\UserGpuPreferences' 'DirectXUserGlobalSettings'
+   Test  = { $c = Read-AmRegValue (Get-AmRoot 'HKCU') 'Software\Microsoft\DirectX\UserGpuPreferences' 'DirectXUserGlobalSettings'
              return ($c.Exists -and ([string]$c.Value -match '(^|;)SwapEffectUpgradeEnable=1;')) }
    Apply = {
-       $root = [Microsoft.Win32.Registry]::CurrentUser; $sub = 'Software\Microsoft\DirectX\UserGpuPreferences'; $name = 'DirectXUserGlobalSettings'
+       $root = Get-AmRoot 'HKCU'; $sub = 'Software\Microsoft\DirectX\UserGpuPreferences'; $name = 'DirectXUserGlobalSettings'
        $c = Read-AmRegValue $root $sub $name
        $s = if ($c.Exists) { [string]$c.Value } else { '' }
        if (-not (Get-AmState 'game-windowed-optimizations')) { Save-AmState 'game-windowed-optimizations' @{ Existed = [bool]$c.Exists; Value = $s } }
@@ -422,7 +423,7 @@ $AmTweaks = @(
    Undo  = {
        $s = Get-AmState 'game-windowed-optimizations'
        if (-not $s) { return 'SKIP: no original value recorded' }
-       $root = [Microsoft.Win32.Registry]::CurrentUser; $sub = 'Software\Microsoft\DirectX\UserGpuPreferences'
+       $root = Get-AmRoot 'HKCU'; $sub = 'Software\Microsoft\DirectX\UserGpuPreferences'
        # Only this one entry goes back: VRR and Auto HDR live in the same text value.
        $old = [string](@([string]$s.Value -split ';' | Where-Object { $_ -like 'SwapEffectUpgradeEnable=*' }) | Select-Object -First 1)
        $c = Read-AmRegValue $root $sub 'DirectXUserGlobalSettings'
@@ -600,11 +601,11 @@ $AmTweaks = @(
        if ($prev) { $prev.Original.PSObject.Properties | ForEach-Object { $orig[$_.Name] = $_.Value } }
        $done = @()
        foreach ($n in 'BraveVpnService', 'BraveVpnWireguardService') {
-           $c = Read-AmRegValue ([Microsoft.Win32.Registry]::LocalMachine) "SYSTEM\CurrentControlSet\Services\$n" 'Start'
+           $c = Read-AmRegValue (Get-AmRoot 'HKLM') "SYSTEM\CurrentControlSet\Services\$n" 'Start'
            if (-not $c.Exists) { continue }
            if (-not $orig.ContainsKey($n)) { $orig[$n] = [int]$c.Value }
            Stop-Service -Name $n -Force -ErrorAction SilentlyContinue
-           Write-AmRegValue ([Microsoft.Win32.Registry]::LocalMachine) "SYSTEM\CurrentControlSet\Services\$n" 'Start' 'DWord' 4
+           Write-AmRegValue (Get-AmRoot 'HKLM') "SYSTEM\CurrentControlSet\Services\$n" 'Start' 'DWord' 4
            $done += $n
        }
        Save-AmState 'brave-vpn-services' @{ Original = $orig }
@@ -614,7 +615,7 @@ $AmTweaks = @(
        $s = Get-AmState 'brave-vpn-services'
        if (-not $s) { return 'SKIP: no original start types recorded' }
        foreach ($p in $s.Original.PSObject.Properties) {
-           Write-AmRegValue ([Microsoft.Win32.Registry]::LocalMachine) "SYSTEM\CurrentControlSet\Services\$($p.Name)" 'Start' 'DWord' ([int]$p.Value)
+           Write-AmRegValue (Get-AmRoot 'HKLM') "SYSTEM\CurrentControlSet\Services\$($p.Name)" 'Start' 'DWord' ([int]$p.Value)
        }
        Clear-AmState 'brave-vpn-services'
        'Brave VPN service start types restored'
@@ -654,9 +655,9 @@ $AmTweaks = @(
    Benefit = 'Frees disk space equal to ~40% of RAM.'
    Drawback = 'No hibernate; on a laptop the critical-battery action could not hibernate (skipped automatically when a battery is detected).'
    Compat = 'All supported builds; desktops only.'
-   Test  = { $c = Read-AmRegValue ([Microsoft.Win32.Registry]::LocalMachine) 'SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled'; if (-not $c.Exists) { return $null }; return ([int]$c.Value -eq 0) }
+   Test  = { $c = Read-AmRegValue (Get-AmRoot 'HKLM') 'SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled'; if (-not $c.Exists) { return $null }; return ([int]$c.Value -eq 0) }
    Apply = {
-       $c = Read-AmRegValue ([Microsoft.Win32.Registry]::LocalMachine) 'SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled'
+       $c = Read-AmRegValue (Get-AmRoot 'HKLM') 'SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled'
        if (-not (Get-AmState 'adv-hibernate-off')) { Save-AmState 'adv-hibernate-off' @{ WasEnabled = ($c.Exists -and [int]$c.Value -ne 0) } }
        & powercfg.exe /hibernate off
        if ($LASTEXITCODE -ne 0) { throw "powercfg exit code $LASTEXITCODE" }

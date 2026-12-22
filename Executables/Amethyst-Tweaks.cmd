@@ -1,5 +1,5 @@
 @echo off
-rem Amethyst tweak manager: select tweaks in a grid, then apply or undo them.
+rem Amethyst tweak manager: check this PC, preview, apply and undo tweaks.
 rem Right-click > Run as administrator.
 net session >nul 2>&1
 if errorlevel 1 (

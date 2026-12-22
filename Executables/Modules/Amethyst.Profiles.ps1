@@ -15,12 +15,15 @@ function New-AmPlan([string[]]$Ids) {
     }
 }
 function Invoke-AmPlan([string]$Name, [string[]]$Ids) {
-    $plan = @(New-AmPlan $Ids); $todo = @($plan | Where-Object Action -eq 'apply'); $n = 0
+    # Order and conflicts first: the power plan has to be active before settings are written into it.
+    $sel = Resolve-AmSelection @($Ids | ForEach-Object { Get-AmTweak $_ } | Where-Object { $_ })
+    foreach ($d in $sel.Dropped) { Write-AmLog SKIPPED "$($d.Tweak.Id) - conflicts with '$($d.With)'" }
+    $plan = @(New-AmPlan @($sel.Apply | ForEach-Object { $_.Id })); $todo = @($plan | Where-Object Action -eq 'apply'); $n = 0
     $rows = foreach ($p in $plan) {
         if ($p.Action -ne 'apply') { [pscustomobject]@{ Tweak = $p.Name; Result = $(if ($p.Action -eq 'keep') { 'already set' } else { 'skipped' }); Detail = $p.Why; Restart = '' }; continue }
         $n++
-        $t = Get-AmTweak $p.Id; $f = $script:AmCounts.FAILED; Invoke-AmTweakApply $t; $s = Get-AmTweakState $t
-        $res = if ($script:AmCounts.FAILED -gt $f) { 'failed, put back' } elseif ($s -in 'Applied', 'One-time', 'Unknown') { 'applied and checked' } else { "check again after a restart ($s)" }
+        $t = Get-AmTweak $p.Id; $f = $script:AmCounts.FAILED; $k = $script:AmCounts.SKIPPED; Invoke-AmTweakApply $t; $s = Get-AmTweakState $t
+        $res = if ($script:AmCounts.FAILED -gt $f) { 'failed, put back' } elseif ($script:AmCounts.SKIPPED -gt $k) { 'skipped, see the log' } elseif ($s -in 'Applied', 'One-time', 'Unknown') { 'applied and checked' } else { "check again after a restart ($s)" }
         [pscustomobject]@{ Tweak = $p.Name; Result = $res; Detail = $p.Benefit; Restart = $t.Restart }
     }
     Add-AmJournal -Action Profile -Id $Name -Component 'Profile' -Stage Result -Result "$n tweak(s)" -Detail (($todo | ForEach-Object Id) -join ', ')
@@ -38,7 +41,7 @@ function Restore-AmManualSettings {
 # Undo returns to what this PC had before Amethyst, not to a guessed default.
 function Save-AmAllOriginals {
     $n = 0
-    foreach ($t in $AmTweaks | Where-Object Option -eq 'control') { foreach ($r in @($t.Reg | Where-Object { $_ })) { foreach ($tg in @(Resolve-AmRegTargets $r.Key -CurrentOnly)) { if (Save-AmOriginalValue $tg $r.Name $t.Id) { $n++ } } } }
+    foreach ($t in $AmTweaks | Where-Object { $_.Option -eq 'control' -and $_.Category -ne 'Repair' }) { foreach ($r in @($t.Reg | Where-Object { $_ })) { foreach ($tg in @(Resolve-AmRegTargets $r.Key -CurrentOnly)) { if (Save-AmOriginalValue $tg $r.Name $t.Id) { $n++ } } } }
     Write-AmLog APPLIED "$n original value(s) recorded"
 }
 

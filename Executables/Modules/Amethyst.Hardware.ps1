@@ -37,6 +37,32 @@ namespace Amethyst {
                 return list.ToArray();
             } finally { Marshal.FreeHGlobal(p); }
         }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct DevMode {
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device; public ushort Spec, Driver, Size, Extra; public uint Fields;
+            public int X, Y; public uint Orientation, FixedOutput; public short Color, Duplex, YRes, TT, Collate;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Form; public ushort LogPixels; public uint Bits, Width, Height, Flags, Hz;
+            public uint A, B, C, D, E, F, G, H; }
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct DisplayDevice { public int cb; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text; public int State;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key; }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettingsW(string device, int mode, ref DevMode dm);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplayDevicesW(string device, uint n, ref DisplayDevice dd, uint flags);
+        // "width x height | current Hz | highest Hz at this resolution" for every active screen
+        public static string[] GetScreens() {
+            var list = new List<string>();
+            for (uint i = 0; ; i++) {
+                var dd = new DisplayDevice(); dd.cb = Marshal.SizeOf(typeof(DisplayDevice));
+                if (!EnumDisplayDevicesW(null, i, ref dd, 0)) break;
+                if ((dd.State & 1) == 0) continue;
+                var cur = new DevMode(); cur.Size = (ushort)Marshal.SizeOf(typeof(DevMode));
+                if (!EnumDisplaySettingsW(dd.Name, -1, ref cur)) continue;
+                uint max = cur.Hz; var m = new DevMode(); m.Size = cur.Size;
+                for (int k = 0; EnumDisplaySettingsW(dd.Name, k, ref m); k++) if (m.Width == cur.Width && m.Height == cur.Height && m.Hz > max) max = m.Hz;
+                list.Add(cur.Width + "x" + cur.Height + "|" + cur.Hz + "|" + max);
+            }
+            return list.ToArray();
+        }
         public static L3Cache[] GetL3() {
             uint need = 0; GetLogicalProcessorInformationEx(2, IntPtr.Zero, ref need);
             if (need == 0) return new L3Cache[0];
@@ -108,6 +134,16 @@ function Get-AmDisks {
     }
 }
 
+function Get-AmMemoryModules {
+    foreach ($m in @(Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue)) {
+        [pscustomobject]@{ Slot = [string]$m.DeviceLocator; SizeGB = [math]::Round($m.Capacity / 1GB); Rated = [int]$m.Speed; Running = [int]$m.ConfiguredClockSpeed; Part = ([string]$m.PartNumber).Trim()
+            Type = $(switch ([int]$m.SMBIOSMemoryType) { 24 { 'DDR3' } 26 { 'DDR4' } 30 { 'LPDDR4' } 34 { 'DDR5' } 35 { 'LPDDR5' } default { '' } }) }
+    }
+}
+function Get-AmScreens {
+    try { Initialize-AmNative; foreach ($s in [Amethyst.Native]::GetScreens()) { $a = $s -split '\|'; [pscustomobject]@{ Size = $a[0]; Hz = [int]$a[1]; MaxHz = [int]$a[2] } } } catch { }
+}
+
 function Get-AmHardware([switch]$Refresh) {
     if ($script:AmHw -and -not $Refresh) { return $script:AmHw }
     $os = Get-CimInstance Win32_OperatingSystem; $cs = Get-CimInstance Win32_ComputerSystem
@@ -119,6 +155,9 @@ function Get-AmHardware([switch]$Refresh) {
         Model = "$($cs.Manufacturer) $($cs.Model)".Trim(); Laptop = $laptop; VM = $script:AmEnv.IsVM
         RamGB = [math]::Round($cs.TotalPhysicalMemory / 1GB); Cpu = Get-AmCpu; Gpus = @(Get-AmGpus); Disks = @(Get-AmDisks)
         Nics = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue)
+        Battery = $script:AmEnv.IsPortable; Memory = @(Get-AmMemoryModules); Screens = @(Get-AmScreens)
+        Board = $(try { $b = Get-CimInstance Win32_BaseBoard -ErrorAction Stop; "$($b.Manufacturer) $($b.Product)".Trim() } catch { '' })
+        Bios = $(try { $b = Get-CimInstance Win32_BIOS -ErrorAction Stop; [pscustomobject]@{ Version = [string]$b.SMBIOSBIOSVersion; Date = $b.ReleaseDate } } catch { $null })
         Hypervisor = [bool]$cs.HypervisorPresent
         VbsRunning = $(if ($dg) { [int]$dg.VirtualizationBasedSecurityStatus -eq 2 } else { $null })
         SecurityServices = $(if ($dg) { @($dg.SecurityServicesRunning) } else { @() })
@@ -132,6 +171,11 @@ $script:AmConditions = @{
     'laptop'      = @{ Text = 'laptops only';                                    Test = { (Get-AmHardware).Laptop } }
     'physical'    = @{ Text = 'not in a virtual machine';                        Test = { -not (Get-AmHardware).VM } }
     'gpu'         = @{ Text = 'needs a graphics card with a vendor driver';      Test = { @((Get-AmHardware).Gpus | Where-Object Vendor -in 'NVIDIA', 'AMD', 'Intel').Count -gt 0 } }
+    'battery'     = @{ Text = 'needs a battery';                                 Test = { [bool](Get-AmHardware).Battery } }
+    'amdcpu'      = @{ Text = 'AMD processors only';                             Test = { (Get-AmHardware).Cpu.Vendor -eq 'AMD' } }
+    'intelcpu'    = @{ Text = 'Intel processors only';                           Test = { (Get-AmHardware).Cpu.Vendor -eq 'Intel' } }
+    'hdd'         = @{ Text = 'needs a hard disk';                               Test = { @((Get-AmHardware).Disks | Where-Object Type -eq 'HDD').Count -gt 0 } }
+    'nvme'        = @{ Text = 'needs an NVMe drive';                             Test = { @((Get-AmHardware).Disks | Where-Object Bus -eq 'NVMe').Count -gt 0 } }
     'nvidia'      = @{ Text = 'NVIDIA graphics only';                            Test = { @((Get-AmHardware).Gpus | Where-Object Vendor -eq 'NVIDIA').Count -gt 0 } }
     'amdgpu'      = @{ Text = 'AMD graphics only';                               Test = { @((Get-AmHardware).Gpus | Where-Object Vendor -eq 'AMD').Count -gt 0 } }
     'hybrid'      = @{ Text = 'CPUs with performance and efficiency cores only'; Test = { (Get-AmHardware).Cpu.Hybrid } }
@@ -161,6 +205,9 @@ function Get-AmHardwareReport {
             elseif ($c.Chiplets -ge 2) { "$($c.Chiplets) separate L3 cache groups" } else { 'all cores are equal' }
     & $row 'Processor' $c.Name "$($c.Cores) cores, $($c.Logical) threads; $note"
     foreach ($g in $h.Gpus) { & $row 'Graphics' $g.Name "$($g.Vendor), driver $($g.Driver)$(if ($g.VramGB) { ", $($g.VramGB) GB" })" }
+    & $row 'Mainboard' $h.Board $(if ($h.Bios) { "BIOS $($h.Bios.Version)$(if ($h.Bios.Date) { ' of ' + ([datetime]$h.Bios.Date).ToString('yyyy-MM-dd') })" })
+    foreach ($s in $h.Screens) { & $row 'Screen' $s.Size "$($s.Hz) Hz$(if ($s.MaxHz -gt $s.Hz + 1) { ", can do $($s.MaxHz) Hz" })" }
+    foreach ($m in $h.Memory) { & $row 'Memory module' "$($m.SizeGB) GB $($m.Type)" "$($m.Slot), running at $($m.Running) MT/s" }
     & $row 'Memory' "$($h.RamGB) GB" $(if ($h.RamGB -le 8) { 'little memory: fewer startup apps make a real difference' } else { 'enough that unused memory gains nothing' })
     foreach ($d in $h.Disks) { & $row 'Drive' $d.Name "$($d.Type), $($d.Bus), $($d.SizeGB) GB, health: $($d.Health)$(if ($d.System) { ', Windows drive' })" }
     foreach ($n in $h.Nics) { & $row 'Network' $n.InterfaceDescription "$($n.Name), $($n.Status), $($n.LinkSpeed), driver $($n.DriverVersion)" }

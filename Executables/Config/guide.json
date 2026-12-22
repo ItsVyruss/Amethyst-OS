@@ -1,0 +1,320 @@
+{
+ "about": "Popular tweaks that Amethyst does not offer, and advice for things no program should change by itself.",
+ "entries": [
+  {
+   "id": "timer-resolution",
+   "name": "Timer resolution tools (0.5 ms)",
+   "kind": "no effect",
+   "why": "Since Windows 10 2004 a timer request only affects the program that makes it. A separate tool cannot improve the timers of a game.",
+   "instead": "Nothing. Games ask for the timer they need.",
+   "source": "https://learn.microsoft.com/en-us/windows/win32/api/timeapi/nf-timeapi-timebeginperiod",
+   "fix": "fix-timer-requests"
+  },
+  {
+   "id": "hpet-bcdedit",
+   "name": "useplatformclock, disabledynamictick, tscsyncpolicy",
+   "kind": "harmful",
+   "why": "Microsoft documents these boot switches for debugging only. A forced platform clock makes every time query slower.",
+   "instead": "Leave them out of the boot entry.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/bcdedit--set",
+   "fix": "fix-boot-timers"
+  },
+  {
+   "id": "priority-separation",
+   "name": "Win32PrioritySeparation 26, 2A, 38...",
+   "kind": "no proven benefit",
+   "why": "Windows already gives the program in front longer time slices. No reproducible gain in games is known for other values.",
+   "instead": "Keep 2, the default.",
+   "source": "No public documentation of the bit values.",
+   "fix": "fix-scheduler"
+  },
+  {
+   "id": "mmcss-games",
+   "name": "SystemResponsiveness 0 and MMCSS \"Games\" priority",
+   "kind": "no proven benefit",
+   "why": "They only affect threads that register with the multimedia scheduler. That is mainly audio; hardly any game does.",
+   "instead": "Keep the defaults.",
+   "source": "https://learn.microsoft.com/en-us/windows/win32/procthread/multimedia-class-scheduler-service",
+   "fix": "fix-multimedia-scheduler"
+  },
+  {
+   "id": "network-throttling",
+   "name": "NetworkThrottlingIndex ffffffff",
+   "kind": "no proven benefit",
+   "why": "The limit only works while multimedia plays, and is far above what a game sends.",
+   "instead": "Keep 10, the default.",
+   "source": "https://learn.microsoft.com/en-us/windows/win32/procthread/multimedia-class-scheduler-service",
+   "fix": "fix-multimedia-scheduler"
+  },
+  {
+   "id": "process-priority",
+   "name": "High or realtime priority for games",
+   "kind": "harmful",
+   "why": "It can starve audio, input and the game's own helpers.",
+   "instead": "Close heavy background programs instead.",
+   "source": "https://learn.microsoft.com/en-us/windows/win32/procthread/scheduling-priorities",
+   "fix": "fix-process-priorities"
+  },
+  {
+   "id": "core-parking",
+   "name": "Core parking off",
+   "kind": "no effect",
+   "why": "The Balanced plan already keeps every core available on mains power (100% in the default plan of build 26300). Ryzen X3D CPUs with two chiplets need parking to pick the right cores.",
+   "instead": "Keep the Balanced plan.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-core-parking-cpmincores",
+   "fix": ""
+  },
+  {
+   "id": "idle-states",
+   "name": "C-states or processor idle off",
+   "kind": "harmful",
+   "why": "Constant heat and power use, and less room for boost on the busy cores.",
+   "instead": "Leave idle states on.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/configure-processor-power-management-options",
+   "fix": ""
+  },
+  {
+   "id": "affinity",
+   "name": "Fixed processor affinity, interrupt affinity and MSI mode for all devices",
+   "kind": "harmful",
+   "why": "Takes choices away from the scheduler and the driver, which know the cache and core layout. A wrong value can stop a device or Windows from starting.",
+   "instead": "Leave it to Windows, Thread Director and the drivers.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/enabling-message-signaled-interrupts-in-the-registry",
+   "fix": ""
+  },
+  {
+   "id": "tcp-packs",
+   "name": "TCPNoDelay, TcpWindowSize, DefaultTTL and similar",
+   "kind": "no effect",
+   "why": "The TCP driver does not contain these names any more, so nothing reads them (checked in the system files of build 26300: tcpip.sys). TcpAckFrequency still exists, but games use UDP or set this themselves.",
+   "instead": "Nothing.",
+   "source": "https://learn.microsoft.com/en-us/windows-server/networking/technologies/network-subsystem/net-sub-performance-tuning-nics",
+   "fix": "fix-tcp-registry"
+  },
+  {
+   "id": "qos-20",
+   "name": "\"Windows reserves 20% of your bandwidth\"",
+   "kind": "no effect",
+   "why": "The QoS limit only applies while a program reserves bandwidth. Nothing is held back otherwise.",
+   "instead": "Nothing.",
+   "source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-qos",
+   "fix": ""
+  },
+  {
+   "id": "offloads-off",
+   "name": "Turning off checksum offload, LSO, RSS or RSC",
+   "kind": "harmful",
+   "why": "Moves work from the network adapter to the processor. Microsoft recommends leaving checksum offloads on, and receive scaling depends on them.",
+   "instead": "Keep the driver defaults.",
+   "source": "https://learn.microsoft.com/en-us/windows-server/networking/technologies/network-subsystem/net-sub-performance-tuning-nics",
+   "fix": "fix-adapter-defaults"
+  },
+  {
+   "id": "ipv6-off",
+   "name": "Turning IPv6 off",
+   "kind": "harmful",
+   "why": "Microsoft: parts of Windows may stop working. It does not lower delay.",
+   "instead": "If a network has broken IPv6, prefer IPv4 instead.",
+   "source": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/configure-ipv6-in-windows",
+   "fix": "fix-ipv6"
+  },
+  {
+   "id": "mtu",
+   "name": "A fixed MTU for everyone",
+   "kind": "situational",
+   "why": "Windows finds the right size for each connection by itself. A fixed value only helps on a line that blocks the messages for it.",
+   "instead": "Change it only when some websites hang while others work, and only to a value you tested.",
+   "source": "https://learn.microsoft.com/en-us/windows-server/networking/technologies/network-subsystem/net-sub-performance-tuning-nics",
+   "fix": ""
+  },
+  {
+   "id": "page-file-off",
+   "name": "Page file off",
+   "kind": "harmful",
+   "why": "Programs reserve more memory than they use. Without a page file they fail or crash when the limit is reached, even with free RAM.",
+   "instead": "Let Windows manage it.",
+   "source": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/introduction-to-the-page-file",
+   "fix": "fix-page-file"
+  },
+  {
+   "id": "memory-cleaners",
+   "name": "RAM cleaners and emptying the standby list",
+   "kind": "harmful",
+   "why": "Standby memory is a cache that Windows gives away at once. Emptying it only causes new reads from the drive.",
+   "instead": "Close programs you do not need.",
+   "source": "https://learn.microsoft.com/en-us/sysinternals/downloads/rammap",
+   "fix": ""
+  },
+  {
+   "id": "memory-values",
+   "name": "LargeSystemCache, SecondLevelDataCache, IoPageLockLimit",
+   "kind": "no effect",
+   "why": "The kernel does not contain these names any more (checked in the system files of build 26300: ntoskrnl.exe).",
+   "instead": "Nothing.",
+   "source": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/introduction-to-the-page-file",
+   "fix": "fix-memory-manager"
+  },
+  {
+   "id": "sysmain-off",
+   "name": "SysMain (Superfetch) off",
+   "kind": "harmful",
+   "why": "Its cache is standby memory, so nothing is gained, and memory compression depends on the service.",
+   "instead": "Leave it on.",
+   "source": "https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services",
+   "fix": "fix-sysmain"
+  },
+  {
+   "id": "tdr",
+   "name": "TdrDelay and TdrLevel",
+   "kind": "harmful",
+   "why": "They hide a hanging graphics driver instead of fixing it.",
+   "instead": "Lower an unstable overclock, or install another driver.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/display/tdr-registry-keys",
+   "fix": "fix-gpu-timeouts"
+  },
+  {
+   "id": "fullscreen-optimizations",
+   "name": "Fullscreen optimizations off for everything",
+   "kind": "harmful",
+   "why": "Current games then lose quick Alt+Tab, overlays and variable refresh rate without getting less delay.",
+   "instead": "Turn it off for one old game in its Properties.",
+   "source": "https://devblogs.microsoft.com/directx/demystifying-full-screen-optimizations/",
+   "fix": "fix-fullscreen"
+  },
+  {
+   "id": "trim-off",
+   "name": "TRIM or write-cache flushing off",
+   "kind": "harmful",
+   "why": "Without TRIM an SSD gets slower. Without flushing, a power cut can destroy the file system.",
+   "instead": "Leave both on.",
+   "source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-behavior",
+   "fix": "storage-trim"
+  },
+  {
+   "id": "mouse-queue",
+   "name": "MouseDataQueueSize and KeyboardDataQueueSize",
+   "kind": "no effect",
+   "why": "They set how many events are kept when Windows is too busy to read them. A smaller value can lose input and never makes it faster.",
+   "instead": "Nothing.",
+   "source": "https://learn.microsoft.com/en-us/previous-versions/ms834212(v=msdn.10)",
+   "fix": ""
+  },
+  {
+   "id": "nvme-timeout-zero",
+   "name": "NVMe idle timeout 0",
+   "kind": "unclear",
+   "why": "Microsoft documents the range, but not what 0 does.",
+   "instead": "Use \"NVMe drives rest later\" when a drive really causes hitches.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/power-management-for-storage-hardware-devices-nvme",
+   "fix": ""
+  },
+  {
+   "id": "standby-network",
+   "name": "Network off during Modern Standby",
+   "kind": "obsolete",
+   "why": "Microsoft marks this power setting as deprecated since Windows 10 2004.",
+   "instead": "Use hibernation for long breaks.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/no-subgroup-settings-allow-networking-during-standby",
+   "fix": ""
+  },
+  {
+   "id": "security-off",
+   "name": "Defender, firewall, SmartScreen, memory integrity or processor mitigations off",
+   "kind": "harmful",
+   "why": "Amethyst never trades security for speed. The engine refuses to change them.",
+   "instead": "If you accept the risk, memory integrity has its own switch in Windows Security.",
+   "source": "https://support.microsoft.com/en-us/topic/a255f612-2949-4373-a566-ff6f3f474613",
+   "fix": ""
+  },
+  {
+   "id": "update-off",
+   "name": "Windows Update off",
+   "kind": "harmful",
+   "why": "Leaves known holes open and breaks the Store and drivers.",
+   "instead": "Choose when updates come: profile \"updates\".",
+   "source": "https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart",
+   "fix": ""
+  },
+  {
+   "id": "ram-profile",
+   "name": "Memory below its rated speed",
+   "kind": "do it yourself",
+   "why": "New memory runs at a slow standard speed until its profile (XMP, EXPO or DOCP) is switched on in the BIOS. Often the largest free gain on a gaming PC.",
+   "instead": "Switch the profile on in the BIOS. If the PC becomes unstable, switch it off again.",
+   "source": "Manual of the mainboard.",
+   "fix": ""
+  },
+  {
+   "id": "refresh-rate",
+   "name": "Screen below its highest refresh rate",
+   "kind": "do it yourself",
+   "why": "Windows often starts a new screen at 60 Hz.",
+   "instead": "Settings > System > Display > Advanced display.",
+   "source": "https://support.microsoft.com/en-us/windows/change-the-refresh-rate-on-your-monitor-in-windows-c8ea729e-0678-015c-c415-f806f04aae5a",
+   "fix": ""
+  },
+  {
+   "id": "resizable-bar",
+   "name": "Resizable BAR / Smart Access Memory",
+   "kind": "do it yourself",
+   "why": "Lets the processor reach all graphics memory at once. Helps in many newer games.",
+   "instead": "Switch it on in the BIOS (Above 4G decoding, Resizable BAR).",
+   "source": "https://www.nvidia.com/en-us/geforce/news/geforce-rtx-30-series-resizable-bar-support/",
+   "fix": ""
+  },
+  {
+   "id": "driver-panel",
+   "name": "Driver settings (Reflex, Anti-Lag, low latency, V-Sync)",
+   "kind": "do it yourself",
+   "why": "They are stored per game inside the driver and change with every version. Reflex or Anti-Lag in the game itself is the better switch.",
+   "instead": "Use the settings of the game first, then the NVIDIA app, AMD Software or Intel Graphics Software.",
+   "source": "https://www.nvidia.com/en-us/geforce/news/reflex-low-latency-platform/",
+   "fix": ""
+  },
+  {
+   "id": "bufferbloat",
+   "name": "Delay while someone downloads",
+   "kind": "do it yourself",
+   "why": "The queue is in the router. No Windows setting can shorten it.",
+   "instead": "Switch on SQM or smart queue management in the router and test with a bufferbloat test.",
+   "source": "https://www.bufferbloat.net/projects/bloat/wiki/What_can_I_do_about_Bufferbloat/",
+   "fix": ""
+  },
+  {
+   "id": "audio-enhancements",
+   "name": "Crackling or delayed sound",
+   "kind": "do it yourself",
+   "why": "Enhancements belong to each device and driver.",
+   "instead": "Settings > System > Sound > your device > Audio enhancements: off. For music production use the ASIO driver of the interface.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/low-latency-audio",
+   "fix": ""
+  },
+  {
+   "id": "bluetooth-audio",
+   "name": "Bluetooth headset sounds poor in calls",
+   "kind": "do it yourself",
+   "why": "Classic Bluetooth switches to a low quality mode while the microphone is used.",
+   "instead": "Use another microphone, or a headset and adapter with LE Audio.",
+   "source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/bluetooth/bluetooth-low-energy-audio",
+   "fix": ""
+  },
+  {
+   "id": "dev-drive",
+   "name": "Slow builds and package installs",
+   "kind": "do it yourself",
+   "why": "A Dev Drive uses ReFS and a faster antivirus mode for source code.",
+   "instead": "Settings > System > Storage > Disks & volumes > Create Dev Drive.",
+   "source": "https://learn.microsoft.com/en-us/windows/dev-drive/",
+   "fix": ""
+  },
+  {
+   "id": "numa",
+   "name": "NUMA and memory interleaving",
+   "kind": "do it yourself",
+   "why": "Desktop processors have one memory node. On workstations with several, programs have to support it themselves.",
+   "instead": "Leave it to the BIOS default.",
+   "source": "https://learn.microsoft.com/en-us/windows/win32/procthread/numa-support",
+   "fix": ""
+  }
+ ]
+}
