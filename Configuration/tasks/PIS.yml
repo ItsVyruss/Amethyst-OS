@@ -23,3 +23,13 @@ actions:
       wait: true
       weight: 2
       handleExitCodes: {'!0': error}
+
+  # Original value of every tweak in Catalog\, recorded before registry.yml writes
+  # some of the same values: undoing one later returns to what this PC had.
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Record; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 2
+      handleExitCodes: {'!0': error}

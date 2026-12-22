@@ -110,7 +110,8 @@ $AmTweaks = @(
    Reg = @( (New-AmReg 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Software Protection Platform' 'NoGenTicket' 1) ) }
 
 @{ Id = 'priv-msrt-reporting'; Name = 'MSRT: do not report infection information'; Category = 'Privacy & AI'
-   Tier = 'Safe'; Option = 'core'; Reversible = 'Yes'; Restart = 'None'
+   Tier = 'Retired'; Option = 'retired'; Reversible = 'Yes'; Restart = 'None'
+   RetiredReason = 'Belongs to a Windows security tool. Amethyst leaves all security components as they are.'
    Description = 'MRT policy DontReportInfectionInformation = 1.'
    Benefit = 'The monthly Malicious Software Removal Tool still runs, but does not upload a report.'
    Drawback = 'None. Defender is not affected.'
@@ -422,7 +423,11 @@ $AmTweaks = @(
        $s = Get-AmState 'game-windowed-optimizations'
        if (-not $s) { return 'SKIP: no original value recorded' }
        $root = [Microsoft.Win32.Registry]::CurrentUser; $sub = 'Software\Microsoft\DirectX\UserGpuPreferences'
-       if ($s.Existed) { Write-AmRegValue $root $sub 'DirectXUserGlobalSettings' 'String' $s.Value } else { Remove-AmRegValue $root $sub 'DirectXUserGlobalSettings' }
+       # Only this one entry goes back: VRR and Auto HDR live in the same text value.
+       $old = [string](@([string]$s.Value -split ';' | Where-Object { $_ -like 'SwapEffectUpgradeEnable=*' }) | Select-Object -First 1)
+       $c = Read-AmRegValue $root $sub 'DirectXUserGlobalSettings'
+       $parts = @(@([string]$c.Value -split ';' | Where-Object { $_ -and $_ -notlike 'SwapEffectUpgradeEnable=*' }) + $old | Where-Object { $_ })
+       if ($parts.Count) { Write-AmRegValue $root $sub 'DirectXUserGlobalSettings' 'String' (($parts -join ';') + ';') } else { Remove-AmRegValue $root $sub 'DirectXUserGlobalSettings' }
        Clear-AmState 'game-windowed-optimizations'
        'DirectXUserGlobalSettings restored'
    } }
