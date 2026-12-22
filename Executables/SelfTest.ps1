@@ -46,6 +46,13 @@ try {
     Out-Line "`n[Reports and profiles: read only]"
     foreach ($f in 'Get-AmStatusRows', 'Get-AmChangedSettings') { Test-That $f { $ErrorActionPreference = 'Stop'; "$(@(& $f).Count) rows" } }
     foreach ($p in Get-AmProfiles) { Test-That "Profile $($p.id)" { $l = @(if ($p.tweaks.Count) { New-AmPlan $p.tweaks }); if (@($l | Where-Object Why -eq 'not a tweak of this version').Count) { throw 'contains an unknown tweak' }; "$(@($l | Where-Object Action -eq 'apply').Count) change, $(@($l | Where-Object Action -eq 'keep').Count) set, $(@($l | Where-Object Action -eq 'skip').Count) skipped" } }
+    Out-Line "`n[Diagnosis and snapshot: read only]"
+    $facts = Get-AmFacts
+    foreach ($k in $script:AmFactReaders.Keys) { Test-That "Fact $k" { if ($null -eq $facts[$k]) { 'no data' } else { $s = (($facts[$k] | ConvertTo-Json -Compress -Depth 3) -replace '\s+', ' '); if ($k -eq 'Startup') { "$(@($facts[$k]).Count) entries" } else { $s.Substring(0, [math]::Min(150, $s.Length)) } } } }
+    Test-That 'Diagnosis' { $d = Invoke-AmDiagnosis $facts; "$($d.Checked) checks: $(($d.Findings | ForEach-Object Id) -join ', ')" }
+    Test-That 'Snapshot equals itself' { $s = New-AmSnapshot; $f = @(Compare-AmSnapshots $s ($s | ConvertTo-Json -Depth 4 | ConvertFrom-Json)); if ($f.Count) { throw "$($f.Count) differences, first: $($f[0].Area) $($f[0].Item)" }; $true }
+    Test-That 'Every tweak can be explained' { foreach ($t in $AmTweaks | Where-Object Tier -ne 'Retired') { $i = Get-AmTweakInfo $t; if (-not $i.Default -or -not $i.Source) { throw "$($t.Id) has no default or source" } }; $true }
+
     Out-Line "`n[Protected areas]"
     foreach ($k in 'SOFTWARE\Policies\Microsoft\Windows Defender', 'SOFTWARE\Microsoft\Windows Defender\Exclusions', 'SYSTEM\CurrentControlSet\Services\WinDefend', 'SYSTEM\CurrentControlSet\Services\mpssvc', 'SYSTEM\CurrentControlSet\Services\wuauserv', 'SOFTWARE\Policies\Microsoft\WindowsFirewall', 'SYSTEM\CurrentControlSet\Control\DeviceGuard', 'SYSTEM\CurrentControlSet\Control\Lsa') { Test-That "Refused: $k" { Test-Throws { Assert-AmAllowed "HKEY_LOCAL_MACHINE\$k" 'Start' } } }
     Test-That 'Refused: SmartScreen value' { Test-Throws { Assert-AmAllowed 'HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen' } }

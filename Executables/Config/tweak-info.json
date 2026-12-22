@@ -1,0 +1,449 @@
+{
+ "about": "Windows default and source of the tweaks in TweakCatalog.ps1 and Catalog 10 to 50. Newer tweaks carry both in their own entry.",
+ "tweaks": {
+  "sys-widgets-off": {
+   "Default": "Not configured (Widgets on).",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests"
+  },
+  "sys-recall-off": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai"
+  },
+  "sys-advertising-id": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"
+  },
+  "sys-suggestions-off": {
+   "Default": "On.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "sys-tailored-off": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience"
+  },
+  "sys-activity-history": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"
+  },
+  "sys-background-apps": {
+   "Default": "Not configured (the app decides).",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"
+  },
+  "sys-clipboard-history": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience"
+  },
+  "sys-error-reporting": {
+   "Default": "Not configured (reports are sent).",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-errorreporting"
+  },
+  "sys-search-web-off": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-windowsexplorer"
+  },
+  "sys-reopen-apps-off": {
+   "Default": "Off.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "sys-reserved-storage": {
+   "Default": "Enabled on new installations.",
+   "Source": "https://learn.microsoft.com/en-us/powershell/module/dism/set-windowsreservedstoragestate"
+  },
+  "upd-delivery-http": {
+   "Default": "1 (PCs on the same network).",
+   "Source": "https://learn.microsoft.com/en-us/windows/deployment/do/waas-delivery-optimization-reference"
+  },
+  "upd-active-hours": {
+   "Default": "Automatic.",
+   "Source": "https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart"
+  },
+  "upd-restart-notice": {
+   "Default": "Off.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "upd-no-drivers": {
+   "Default": "Not configured (drivers are included).",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-update"
+  },
+  "game-mode-on": {
+   "Default": "On.",
+   "Source": "https://support.microsoft.com/en-us/topic/a255f612-2949-4373-a566-ff6f3f474613"
+  },
+  "game-recording-off": {
+   "Default": "Captures allowed, background recording off.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "game-vrr-windows": {
+   "Default": "Off.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/variable-refresh-rate-displays"
+  },
+  "game-auto-hdr": {
+   "Default": "Off, or on after Windows recognised an HDR screen.",
+   "Source": "https://devblogs.microsoft.com/directx/auto-hdr-preview-for-pc-available-today/"
+  },
+  "game-no-audio-ducking": {
+   "Default": "Lower other sounds by 80%.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/coreaudio/stream-attenuation"
+  },
+  "net-tcp-window": {
+   "Default": "Normal.",
+   "Source": "https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/receive-window-auto-tuning-for-http"
+  },
+  "net-rss": {
+   "Default": "Enabled.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/network/introduction-to-receive-side-scaling"
+  },
+  "net-rsc": {
+   "Default": "Enabled.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/network/overview-of-receive-segment-coalescing"
+  },
+  "net-ecn": {
+   "Default": "Default (not requested).",
+   "Source": "https://learn.microsoft.com/en-us/powershell/module/nettcpip/set-nettcpsetting"
+  },
+  "net-adapter-awake": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/powershell/module/netadapter/set-netadapterpowermanagement"
+  },
+  "net-eee-off": {
+   "Default": "Set by the driver, usually on.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/network/standardized-inf-keywords-for-power-management"
+  },
+  "net-wifi-performance": {
+   "Default": "Maximum performance in the Balanced plan.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/configure-processor-power-management-options"
+  },
+  "ui-file-extensions": {
+   "Default": "Hidden.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-hidden-files": {
+   "Default": "Hidden.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-explorer-this-pc": {
+   "Default": "Home.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-nav-expand": {
+   "Default": "Off.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-taskbar-left": {
+   "Default": "Centre.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-taskbar-search-icon": {
+   "Default": "Search box.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-taskview-off": {
+   "Default": "Shown.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-alttab-windows": {
+   "Default": "Windows and recent tabs.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-desktop-this-pc": {
+   "Default": "Hidden.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-dark": {
+   "Default": "Light.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "dev-autoplay-off": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/shell/autoplay-reg"
+  },
+  "dev-default-printer": {
+   "Default": "Windows manages it.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-printing"
+  },
+  "dev-usb-awake": {
+   "Default": "On (devices may sleep).",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-selective-suspend"
+  },
+  "power-plan-balanced": {
+   "Default": "Balanced.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/configure-power-settings"
+  },
+  "power-plan-high": {
+   "Default": "Balanced.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/configure-power-settings"
+  },
+  "power-cpu-responsive": {
+   "Default": "33 plugged in, 50 on battery.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/options-for-perf-state-engine-perfenergypreference"
+  },
+  "power-pcie-full": {
+   "Default": "Moderate power savings.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/pci-express-settings-link-state-power-management"
+  },
+  "power-no-sleep": {
+   "Default": "30 minutes or less, set by the manufacturer.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/sleep-settings-sleep-idle-timeout"
+  },
+  "power-display-10": {
+   "Default": "5 to 10 minutes, set by the manufacturer.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/customize/power-settings/display-settings-display-idle-timeout"
+  },
+  "priv-ai-clicktodo": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai"
+  },
+  "priv-notepad-ai": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/manage-notepad"
+  },
+  "priv-activity-upload": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"
+  },
+  "priv-advertising-id-policy": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"
+  },
+  "priv-online-speech": {
+   "Default": "Off until you agree to it.",
+   "Source": "https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services"
+  },
+  "priv-cross-device": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"
+  },
+  "priv-appcompat-tracing": {
+   "Default": "On.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "priv-diagtrack-autologger": {
+   "Default": "On.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "priv-license-telemetry": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-licensing"
+  },
+  "priv-dev-telemetry": {
+   "Default": "Telemetry on.",
+   "Source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_telemetry"
+  },
+  "priv-search-highlights": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search"
+  },
+  "priv-settings-promos": {
+   "Default": "On.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "priv-spotlight-extra": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience"
+  },
+  "priv-ink-maps": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsinkworkspace"
+  },
+  "update-no-auto-restart": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/deployment/update/waas-restart"
+  },
+  "net-icmp-redirect": {
+   "Default": "1 (accepted).",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-mssecurityguide"
+  },
+  "storage-trim": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-behavior"
+  },
+  "ui-taskbar-endtask": {
+   "Default": "Off.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "start-no-recommendations": {
+   "Default": "Shown.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-start"
+  },
+  "start-unpin-all": {
+   "Default": "Pinned apps chosen by Microsoft and the manufacturer.",
+   "Source": "https://learn.microsoft.com/en-us/windows/configuration/start/layout"
+  },
+  "start-shortcut-cleanup": {
+   "Default": "Not run.",
+   "Source": "Moves files only; no setting involved."
+  },
+  "ui-visual-effects": {
+   "Default": "Windows decides.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
+  },
+  "ui-menu-delay": {
+   "Default": "400 ms.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
+  },
+  "ui-no-shake": {
+   "Default": "Off on Windows 11.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "ui-logon-plain": {
+   "Default": "Blurred picture.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-logon"
+  },
+  "exp-classic-context-menu": {
+   "Default": "Short menu.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "exp-context-menu-entries": {
+   "Default": "Shown.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/shell/context-menu-handlers"
+  },
+  "exp-hide-add-to-favorites": {
+   "Default": "Shown.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "exp-hide-home": {
+   "Default": "Shown.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "exp-quick-access-private": {
+   "Default": "Shown.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "exp-compact-view": {
+   "Default": "Off.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "game-hags": {
+   "Default": "Set by the graphics driver.",
+   "Source": "https://devblogs.microsoft.com/directx/hardware-accelerated-gpu-scheduling/"
+  },
+  "game-windowed-optimizations": {
+   "Default": "Off, or on for new installations.",
+   "Source": "https://support.microsoft.com/en-us/windows/optimizations-for-windowed-games-in-windows-11-3f006843-2c7e-4ed0-9a5e-f9389e535952"
+  },
+  "game-mouse-acceleration-off": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
+  },
+  "game-accessibility-hotkeys": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-stickykeys"
+  },
+  "game-gamebar-tips": {
+   "Default": "On.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "startup-junk-entries": {
+   "Default": "On.",
+   "Source": "The same switch as Task Manager > Startup apps."
+  },
+  "startup-no-delay": {
+   "Default": "About 10 seconds.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "startup-no-arso": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/winlogon-automatic-restart-sign-on--arso-"
+  },
+  "startup-no-idle-wait": {
+   "Default": "On.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "maint-temp-files": {
+   "Default": "Not run.",
+   "Source": "Deletes temporary files only."
+  },
+  "maint-component-cleanup": {
+   "Default": "Runs by itself every few weeks.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/clean-up-the-winsxs-folder"
+  },
+  "maint-do-cache": {
+   "Default": "Not run.",
+   "Source": "https://learn.microsoft.com/en-us/powershell/module/deliveryoptimization/delete-deliveryoptimizationcache"
+  },
+  "power-fast-startup-off": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows-hardware/drivers/kernel/distinguishing-fast-startup-from-wake-from-hibernation"
+  },
+  "brave-debloat": {
+   "Default": "Not configured.",
+   "Source": "https://support.brave.com/hc/en-us/articles/360039248271-Group-Policy"
+  },
+  "brave-vpn-services": {
+   "Default": "Manual.",
+   "Source": "https://support.brave.com/hc/en-us/articles/360039248271-Group-Policy"
+  },
+  "adv-app-permissions": {
+   "Default": "Asked per app.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy"
+  },
+  "adv-settings-sync-off": {
+   "Default": "On with a Microsoft account.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-settingsync"
+  },
+  "adv-location-off": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-system"
+  },
+  "adv-hibernate-off": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/troubleshoot/windows-client/setup-upgrade-and-drivers/disable-and-re-enable-hibernation"
+  },
+  "adv-start-accessibility-shortcuts": {
+   "Default": "Shown.",
+   "Source": "Moves shortcuts only; no setting involved."
+  },
+  "exp-folder-discovery-off": {
+   "Default": "Automatic.",
+   "Source": "No Microsoft documentation of the value; known from consistent user reports."
+  },
+  "exp-no-thumbsdb-network": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-thumbnails"
+  },
+  "exp-shortcut-no-search": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-startmenu"
+  },
+  "quiet-no-new-app-alert": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-windowsexplorer"
+  },
+  "quiet-no-internet-openwith": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-icm"
+  },
+  "quiet-maintenance-no-wake": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/win32/taskschd/task-maintenence"
+  },
+  "quiet-no-index-on-battery": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-search"
+  },
+  "game-dvr-policy-off": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-applicationmanagement"
+  },
+  "lean-lockscreen-widgets": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests"
+  },
+  "lean-resume-off": {
+   "Default": "On.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-connectivity"
+  },
+  "exp-network-icons-only": {
+   "Default": "Not configured.",
+   "Source": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-thumbnails"
+  },
+  "ui-no-snap-flyout": {
+   "Default": "On.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  },
+  "game-no-nexus-gamebar": {
+   "Default": "On.",
+   "Source": "A switch of Windows Settings or File Explorer; Microsoft does not document the registry value."
+  }
+ }
+}

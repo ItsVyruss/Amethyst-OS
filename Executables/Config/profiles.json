@@ -93,6 +93,112 @@
         "power-cpu-responsive",
         "dev-usb-awake"
       ]
+    },
+    {
+      "id": "repair",
+      "name": "Undo other optimizers",
+      "for": "PCs that had other tweak tools, or an unknown history.",
+      "expect": "Windows defaults for boot, scheduler, memory, network and graphics switches. Nothing changes on a clean PC.",
+      "tweaks": [
+        "fix-boot-timers",
+        "fix-boot-limits",
+        "fix-timer-requests",
+        "fix-scheduler",
+        "fix-multimedia-scheduler",
+        "fix-process-priorities",
+        "fix-tcp-registry",
+        "fix-tcp-congestion",
+        "fix-ipv6",
+        "fix-gpu-timeouts",
+        "fix-fullscreen",
+        "fix-memory-manager",
+        "fix-sysmain",
+        "fix-memory-compression",
+        "fix-cpu-limit",
+        "fix-maintenance",
+        "storage-trim"
+      ]
+    },
+    {
+      "id": "privacy",
+      "name": "Private",
+      "for": "Everyone who wants to send as little as possible without losing features.",
+      "expect": "Less data for Microsoft and advertisers. No change in speed.",
+      "tweaks": [
+        "priv-advertising-id-policy",
+        "sys-advertising-id",
+        "sys-tailored-off",
+        "sys-activity-history",
+        "priv-activity-upload",
+        "sys-suggestions-off",
+        "sys-search-web-off",
+        "priv-search-highlights",
+        "priv-language-list",
+        "priv-app-launch-tracking",
+        "priv-inking-typing",
+        "priv-feedback",
+        "priv-lockscreen-ads",
+        "ui-start-notices-off",
+        "ui-explorer-notices-off",
+        "sys-recall-off",
+        "task-compat-appraiser",
+        "task-customer-experience",
+        "task-disk-data",
+        "task-office-telemetry",
+        "net-llmnr-off"
+      ]
+    },
+    {
+      "id": "laptop",
+      "name": "Longer battery life",
+      "for": "Laptops and handhelds.",
+      "expect": "Less heat and longer running time on battery. Heavy work takes longer while on battery.",
+      "tweaks": [
+        "power-plan-balanced",
+        "power-no-boost-battery",
+        "power-saver-50",
+        "power-no-wake-timers",
+        "sys-widgets-off",
+        "sys-background-apps",
+        "sys-reopen-apps-off",
+        "game-recording-off",
+        "startup-junk-entries",
+        "upd-delivery-http"
+      ]
+    },
+    {
+      "id": "updates",
+      "name": "Updates when it suits you",
+      "for": "PCs that must not restart or change by surprise.",
+      "expect": "Security updates still arrive.",
+      "tweaks": [
+        "upd-active-hours",
+        "upd-restart-notice",
+        "upd-no-previews",
+        "upd-delivery-http",
+        "upd-background-bandwidth",
+        "update-no-auto-restart",
+        "startup-no-arso"
+      ]
+    },
+    {
+      "id": "workstation",
+      "name": "Development and heavy work",
+      "for": "Programming, virtual machines and long jobs.",
+      "expect": "Long paths, a readable Explorer and no sleep while plugged in. Install WSL or the Sandbox separately.",
+      "tweaks": [
+        "sys-long-paths",
+        "ui-file-extensions",
+        "ui-hidden-files",
+        "sys-stop-on-crash",
+        "sys-reopen-apps-off",
+        "priv-dev-telemetry",
+        "net-tcp-window",
+        "net-rss",
+        "net-rsc",
+        "power-plan-balanced",
+        "power-no-sleep"
+      ]
     }
   ]
 }

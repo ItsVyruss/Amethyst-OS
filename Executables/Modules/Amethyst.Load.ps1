@@ -8,6 +8,12 @@ $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'Amethyst.Hardware.ps1')
 . (Join-Path $PSScriptRoot 'Amethyst.Providers.ps1')
 . (Join-Path $PSScriptRoot 'Amethyst.Profiles.ps1')
+. (Join-Path $PSScriptRoot 'Amethyst.Info.ps1')
+. (Join-Path $PSScriptRoot 'Amethyst.Diagnose.ps1')
+. (Join-Path $PSScriptRoot 'Amethyst.Snapshot.ps1')
+. (Join-Path $PSScriptRoot 'Amethyst.Package.ps1')
+. (Join-Path $PSScriptRoot 'Amethyst.Report.ps1')
+. (Join-Path $PSScriptRoot 'Amethyst.Menu.ps1')
 # Tweaks: the original catalog defines $AmTweaks, the files in Catalog\ add to it.
 . (Join-Path $script:AmRoot 'TweakCatalog.ps1')
 foreach ($f in Get-ChildItem -Path (Join-Path $script:AmRoot 'Catalog') -Filter '*.ps1' | Sort-Object Name) { $AmTweaks += @(. $f.FullName) }

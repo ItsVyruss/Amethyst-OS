@@ -200,6 +200,47 @@ actions:
       weight: 2
       handleExitCodes: {'!0': error}
 
+  # ---- v1.3.0: ready-made sets from Executables\Config\profiles.json. Repair first: it clears what others left. ----
+  - !status: {status: 'Putting back Windows defaults', option: 'profile-repair'}
+  - !powerShell:
+      option: 'profile-repair'
+      command: '& .\Tweaks.ps1 -Mode Profile -Name repair -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Setting up calmer updates', option: 'profile-updates'}
+  - !powerShell:
+      option: 'profile-updates'
+      command: '& .\Tweaks.ps1 -Mode Profile -Name updates -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying the laptop set', option: 'profile-laptop'}
+  - !powerShell:
+      option: 'profile-laptop'
+      command: '& .\Tweaks.ps1 -Mode Profile -Name laptop -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Applying the privacy set', option: 'profile-privacy'}
+  - !powerShell:
+      option: 'profile-privacy'
+      command: '& .\Tweaks.ps1 -Mode Profile -Name privacy -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}
+
   # Final per-tweak state report, LAST so that it includes every option above (in v1.0.8 it ran before
   # the options below and listed them as not applied): C:\AmethystBackup\Tweaks-Status-after.csv
   - !status: {status: 'Writing the tweak status report'}

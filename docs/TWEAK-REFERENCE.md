@@ -1,6 +1,6 @@
 # Amethyst OS: reference of every change
 
-Generated from the playbook files by the release tooling. Version: **1.2.0**.
+Generated from the playbook files by the release tooling. Version: **1.3.0**.
 
 Classes: **1** verified and useful, **2** valid but depends on your PC or taste, **3** redundant, **4** obsolete, **5** unsupported, **6** potentially harmful, **7** unverified. Only class 1 and 2 are applied. Everything in class 3 to 7 was removed and is only *undone* on PCs where an earlier version applied it.
 
@@ -40,6 +40,10 @@ Classes: **1** verified and useful, **2** valid but depends on your PC or taste,
 | Clipboard history service off: Win+V history and clipboard sync stop working (normal copy/paste keeps working) | off | `lean-clipboard` |
 | No snap-layout flyout when hovering a window's maximize button (Win+Z still works) | off | `no-snap-flyout` |
 | The controller Xbox button does not open Game Bar (use Win+G) | off | `no-controller-gamebar` |
+| Undo other tweak tools: Windows defaults for boot timers, scheduler, page file, network and graphics switches (nothing changes on a clean PC) | off | `profile-repair` |
+| More privacy: no web results in Start search, no Recall, no tips and ads, less typing and usage data for Microsoft | off | `profile-privacy` |
+| Calmer updates: no restart while you are signed in, no preview updates, updates are not shared with other PCs | off | `profile-updates` |
+| Laptop: longer battery life and less heat (slower on battery under heavy work; no Widgets, Store apps in the background or game recording) | off | `profile-laptop` |
 
 ## Single tweaks
 
@@ -158,6 +162,76 @@ Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks
 | PCI Express link power saving off (`power-pcie-full`) | 2 | on request | Link State Power Management = off in the active plan, plugged in. | More power use at idle. |
 | Never sleep while plugged in (`power-no-sleep`) | 2 | on request | Sleep after = never in the active plan, plugged in. The display still turns off. | The PC uses power all day when you leave it on. |
 | Display off after 10 minutes (`power-display-10`) | 1 | on request | Turn off the display after 600 seconds in the active plan, plugged in. | Preference only. |
+| Remove timer switches from the boot entry (`fix-boot-timers`) | 2 | on request | Deletes useplatformclock, useplatformtick, disabledynamictick and tscsyncpolicy from the boot entry (bcdedit). | None. |
+| Let Windows use all processors and all memory (`fix-boot-limits`) | 2 | on request | Deletes numproc, truncatememory and removememory from the boot entry. The "Number of processors" and "Maximum memory" boxes of msconfig write them. | None, unless you limit them on purpose for testing. |
+| Remove the global timer resolution switch (`fix-timer-requests`) | 2 | on request | Deletes GlobalTimerResolutionRequests. | None. |
+| Normal processor scheduling (`fix-scheduler`) | 2 | on request | Win32PrioritySeparation = 2. | None. |
+| Normal multimedia scheduler (`fix-multimedia-scheduler`) | 2 | on request | SystemResponsiveness = 20, NetworkThrottlingIndex = 10, the "Games" task back to its defaults, NoLazyMode and AlwaysOn deleted. | None. |
+| Remove forced process priorities (`fix-process-priorities`) | 2 | on request | Deletes CpuPriorityClass and IoPriority below Image File Execution Options where they are raised above normal. | A priority you set there on purpose is gone until you undo this. |
+| Remove TCP registry "boosters" (`fix-tcp-registry`) | 2 | on request | Deletes values that TCP optimizer packs add to the Tcpip parameters and to every network interface. | None. |
+| Standard TCP congestion control (`fix-tcp-congestion`) | 2 | on request | Congestion provider of the Internet template = CUBIC. | None. |
+| Turn IPv6 back on (`fix-ipv6`) | 2 | on request | DisabledComponents = 0. | On a network with broken IPv6, set "prefer IPv4" (0x20) instead of turning it off. |
+| Wired network adapter: driver defaults (`fix-adapter-defaults`) | 2 | on request | Interrupt moderation, checksum and segmentation offloads, receive scaling, flow control and buffers back to the default that the driver itself names. | Values you tuned on purpose are reset. The connection drops for a moment after the restart. |
+| Normal graphics driver recovery (`fix-gpu-timeouts`) | 2 | on request | Deletes TdrDelay, TdrDdiDelay, TdrLevel, TdrLimitCount, TdrLimitTime and the EnablePreemption switch. | Programs that compute for a long time on the graphics card, such as some renderers, may ask you to raise TdrDelay. |
+| Normal full screen behaviour (`fix-fullscreen`) | 2 | on request | The GameDVR_FSEBehavior group of values = 0. | For one old game that needs it, use its Properties > Compatibility > Disable fullscreen optimizations. |
+| Normal memory manager (`fix-memory-manager`) | 2 | on request | DisablePagingExecutive = 0, LargeSystemCache = 0, SecondLevelDataCache = 0, IoPageLockLimit deleted. | None. |
+| Let Windows manage the page file (`fix-page-file`) | 2 | on request | PagingFiles = automatic, the same as the box "Automatically manage paging file size for all drives". | A size or drive you chose yourself is replaced. |
+| SysMain and prefetching on (`fix-sysmain`) | 2 | on request | Service SysMain = automatic, EnablePrefetcher = 3. | None. Its cache is given back to programs at once when they need memory. |
+| Memory compression on (`fix-memory-compression`) | 2 | on request | Enable-MMAgent -MemoryCompression. | None measurable. The "Memory Compression" process shows memory that would otherwise be on the drive. |
+| Let the processor reach its highest clock (`fix-cpu-limit`) | 2 | on request | Maximum processor state = 100% in the active plan, plugged in. | More heat than with the limit. |
+| Windows maintenance on (`fix-maintenance`) | 2 | on request | Switches the tasks for drive optimization (TRIM), disk checks, component cleanup and recovery checks on, and deletes MaintenanceDisabled. | None. Windows runs these while the PC is idle. |
+| No turbo boost on battery (`power-no-boost-battery`) | 2 | on request | Processor boost mode = off in the active plan, on battery only. | Heavy work takes longer while on battery. |
+| Energy Saver from 50% battery (`power-saver-50`) | 1 | on request | Energy Saver threshold = 50% in the active plan, on battery. | The screen is darker below 50%. |
+| Wi-Fi: no power saving on battery (`power-wifi-battery`) | 2 | on request | Wireless adapter power saving = maximum performance, on battery. | Shorter running time on battery. |
+| Programs cannot wake the PC (`power-no-wake-timers`) | 1 | on request | Allow wake timers = off in the active plan, plugged in. | Planned recordings, backups and update installs wait until you use the PC. |
+| Hard disks keep spinning (`storage-hdd-awake`) | 2 | on request | Turn off hard disk after = never in the active plan, plugged in. | More noise, power use and running hours. |
+| NVMe drives rest later (`storage-nvme-awake`) | 2 | on request | Primary and secondary NVMe idle timeout = 60 seconds (the longest Windows allows) in the active plan, plugged in. | The drive runs warmer and uses more power at idle. No gain on a drive without that problem. |
+| USB 3 link power saving off (`dev-usb3-link`) | 2 | on request | USB 3 Link Power Management = off in the active plan, plugged in. | Slightly more power use. No gain without such a problem. |
+| Windows may not switch off USB hubs (`dev-usb-hubs-awake`) | 2 | on request | The box "Allow the computer to turn off this device to save power" of every USB root hub. | Slightly more power use. |
+| Turn off LLMNR (`net-llmnr-off`) | 2 | on request | DNS client policy EnableMulticast = 0. | Very old devices without DNS or mDNS are not found by name. |
+| Wired adapter: no interrupt moderation (`net-interrupt-moderation-off`) | 2 | on request | The *InterruptModeration property of the connected wired adapter = 0. | Costs processor time on every packet, and downloads can lower the frame rate. Measure before you keep it. |
+| Turn off multiplane overlay (MPO) (`game-mpo-off`) | 2 | on request | Desktop Window Manager value OverlayTestMode = 5. | Unsupported switch. Windowed games can get more delay, and variable refresh rate in windows may stop working. |
+| Prefer performance cores (`power-prefer-pcores`) | 2 | on request | Thread scheduling policy (also for short threads) = prefer performant processors, plugged in. | Works against Thread Director. Can lower performance in most programs, and uses more power. |
+| Shortest key repeat delay (`game-keyboard-delay`) | 1 | on request | Keyboard property "Repeat delay" = short (KeyboardDelay = 0). | Does not change how fast a single key press reaches a game. |
+| Printing off (`svc-print-off`) | 2 | on request | Services Spooler and PrintNotify = disabled. | No printing at all, also not to PDF. |
+| Search indexing off (`svc-search-index-off`) | 2 | on request | Service WSearch = disabled. | Searching inside files and in Outlook gets slow or incomplete. Start still finds programs. |
+| Sharing files from this PC off (`svc-file-sharing-off`) | 2 | on request | Services LanmanServer, FDResPub and SSDPSRV = disabled. | Shared folders and printers of this PC and automatic discovery of TVs and media devices stop working. You can still open folders of other PCs. |
+| Connected Devices Platform off (`svc-connected-devices-off`) | 2 | on request | Services CDPSvc and CDPUserSvc = disabled. | Nearby sharing, Phone Link, clipboard sync and some Bluetooth pairing screens stop working. |
+| Xbox Live services off (`svc-xbox-off`) | 2 | on request | Services XblAuthManager, XblGameSave and XboxNetApiSvc = disabled. | Xbox app, Game Pass, Xbox sign-in in games, cloud saves and party chat stop working. Controllers keep working. |
+| Compatibility Appraiser off (`task-compat-appraiser`) | 2 | on request | Disables the tasks that collect data about installed programs for Windows upgrades. | Windows cannot warn about incompatible programs before a feature update. |
+| Customer Experience tasks off (`task-customer-experience`) | 2 | on request | Disables Consolidator, UsbCeip and the disk check reporting task Autochk\Proxy. | None. |
+| Disk diagnostics upload off (`task-disk-data`) | 1 | on request | Disables the DiskDiagnosticDataCollector task. | None. Windows still warns about failing drives. |
+| Office telemetry tasks off (`task-office-telemetry`) | 1 | on request | Disables every task in \Microsoft\Office whose name contains Telemetry. | None at home. |
+| DirectPlay for old games (`feat-directplay`) | 1 | on request | Turns the Windows feature DirectPlay on. | Old network code is installed. Only turn it on when a game needs it. |
+| .NET Framework 3.5 (`feat-netfx35`) | 1 | on request | Turns the Windows feature NetFx3 on. Windows downloads it from Windows Update. | Only useful for such programs. |
+| Windows Media Player Legacy off (`feat-media-player-off`) | 1 | on request | Turns the Windows feature WindowsMediaPlayer off. | Some old games and programs use it to play videos. |
+| SMB 1.0 off (`feat-smb1-off`) | 2 | on request | Turns the Windows feature SMB1Protocol off. | Network drives from before about 2010 are no longer reachable. |
+| Virtual machine features off (`feat-virtual-machines-off`) | 2 | on request | Turns the Windows features VirtualMachinePlatform, HypervisorPlatform and Microsoft-Hyper-V-All off. | WSL 2, Docker, Windows Sandbox, Hyper-V and some Android emulators stop working. |
+| Ready for WSL 2 and Docker (`dev-wsl2`) | 2 | on request | Turns the Windows feature VirtualMachinePlatform on. Afterwards install a distribution with: wsl --install | The hypervisor runs all the time. |
+| Windows Sandbox (`dev-sandbox`) | 2 | on request | Turns the Windows feature Containers-DisposableClientVM on. | The hypervisor runs all the time. |
+| Feature updates half a year later (`upd-feature-delay`) | 2 | on request | Windows Update policies DeferFeatureUpdates = 1 and DeferFeatureUpdatesPeriodInDays = 180. | New features arrive later. |
+| Monthly updates four days later (`upd-quality-delay`) | 2 | on request | Windows Update policies DeferQualityUpdates = 1 and DeferQualityUpdatesPeriodInDays = 4. | Security fixes arrive four days later. |
+| No optional preview updates (`upd-no-previews`) | 1 | on request | Policy "Enable optional updates" = disabled (SetAllowOptionalContent = 0). | New features arrive with the normal updates. |
+| Updates use at most a quarter of the line (`upd-background-bandwidth`) | 1 | on request | Delivery Optimization policy DOPercentageMaxBackgroundBandwidth = 25. | Updates take longer. |
+| Websites cannot read your language list (`priv-language-list`) | 1 | on request | HttpAcceptLanguageOptOut = 1. | Some websites open in English. |
+| Do not record which programs you start (`priv-app-launch-tracking`) | 1 | on request | Explorer option Start_TrackProgs = 0. | Start and search cannot put your most used programs first. |
+| Do not learn from typing and handwriting (`priv-inking-typing`) | 1 | on request | RestrictImplicitInkCollection = 1, RestrictImplicitTextCollection = 1, HarvestContacts = 0. | Suggestions of the touch keyboard and handwriting get worse. |
+| Windows does not ask for feedback (`priv-feedback`) | 1 | on request | Feedback frequency NumberOfSIUFInPeriod = 0. | None. |
+| No tips and ads on the lock screen (`priv-lockscreen-ads`) | 1 | on request | RotatingLockScreenOverlayEnabled = 0 and SubscribedContent-338387Enabled = 0. | None. |
+| Paths longer than 260 characters (`sys-long-paths`) | 1 | on request | LongPathsEnabled = 1. | Only programs that support it benefit. File Explorer does not. |
+| Turn on Storage Sense (`sys-storage-sense`) | 1 | on request | Policy "Allow Storage Sense" = enabled (AllowStorageSenseGlobal = 1). | The main switch in Settings is locked until you undo this. |
+| Stay on the crash screen (`sys-stop-on-crash`) | 1 | on request | CrashControl AutoReboot = 0. | After a crash you have to restart the PC yourself. |
+| Show what Windows does at start and shutdown (`sys-verbose-status`) | 1 | on request | Policy "Display highly detailed status messages" (VerboseStatus = 1). | More text on the screen. |
+| Seconds in the taskbar clock (`ui-clock-seconds`) | 1 | on request | Taskbar option ShowSecondsInSystemClock = 1. | Slightly more power use on laptops, as Windows itself notes. |
+| No suggestions and account notices in Start (`ui-start-notices-off`) | 1 | on request | Start_IrisRecommendations = 0 and Start_AccountNotifications = 0. | None. |
+| No notices in File Explorer (`ui-explorer-notices-off`) | 1 | on request | Explorer option ShowSyncProviderNotifications = 0. | Other cloud programs cannot show notices there either. |
+| Check and repair Windows files (`maint-check-files`) | 1 | on request | Runs DISM /RestoreHealth, then sfc /scannow. | Takes 10 to 30 minutes and needs the Internet. |
+| Check the Windows drive for errors (`maint-check-drive`) | 1 | on request | Runs chkdsk /scan while Windows is running. Nothing is repaired without asking. | Takes a few minutes. |
+| Optimize the Windows drive now (`maint-optimize-drives`) | 1 | on request | Runs defrag /O: TRIM for an SSD, defragmentation for a hard disk. | A hard disk can take hours. |
+| Clear the DirectX shader cache (`maint-shader-cache`) | 1 | on request | Deletes the files in %LocalAppData%\D3DSCache. | Games build the cache again: the first minutes stutter more. Do not do this regularly. |
+| Clear the DNS cache (`maint-flush-dns`) | 1 | on request | Clear-DnsClientCache. | None. |
+| Set the clock from the Internet (`maint-sync-clock`) | 1 | on request | Starts the Windows time service and runs w32tm /resync. | None. |
+| Write a battery report (`maint-battery-report`) | 1 | on request | Runs powercfg /batteryreport. | None. |
 
 ### Retired tweaks (undone automatically)
 
