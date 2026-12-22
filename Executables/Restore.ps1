@@ -169,7 +169,7 @@ if (Test-Path $capCsv) {
 # Runs for the user executing Restore.ps1 plus the Default profile. Other user accounts: sign in
 # as that user and run  .\Tweaks.ps1 -Mode Undo -All  from an elevated PowerShell.
 $tw = Join-Path $PSScriptRoot 'Tweaks.ps1'
-if ((Test-Path $tw) -and (Test-Path (Join-Path $script:AmBackupRoot 'Tweaks\registry-originals.json'))) {
+if ((Test-Path $tw) -and ((Test-Path (Join-Path $script:AmBackupRoot 'Tweaks\registry-originals.json')) -or (Test-Path (Join-Path $script:AmBackupRoot 'Tweaks\settings-originals.json')))) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $tw -Mode Undo -All -IncludeDefaultProfile
     if ($LASTEXITCODE -eq 0) { Write-AmLog APPLIED 'Catalog tweaks undone (details in Amethyst-Apply.log)' }
     else { Write-AmLog FAILED 'Some catalog tweaks could not be undone (details in Amethyst-Apply.log and Tweaks\history.csv)' }

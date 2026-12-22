@@ -1,0 +1,98 @@
+{
+  "about": "Profiles for: Tweaks.ps1 -Mode Profile -Name <id>. Each one is a list of tweak ids; the tweaks decide themselves whether they fit the PC.",
+  "profiles": [
+    {
+      "id": "default",
+      "name": "Amethyst Default",
+      "for": "Every PC. Quiet, private, and nothing you use stops working.",
+      "expect": "Fewer pop-ups and promotions. Do not expect a different frame rate.",
+      "tweaks": [
+        "priv-activity-upload",
+        "priv-advertising-id-policy",
+        "priv-search-highlights",
+        "priv-settings-promos",
+        "update-no-auto-restart",
+        "sys-suggestions-off",
+        "sys-tailored-off",
+        "sys-activity-history",
+        "sys-search-web-off",
+        "sys-reopen-apps-off",
+        "game-mode-on",
+        "net-tcp-window",
+        "net-rss",
+        "net-rsc",
+        "ui-file-extensions",
+        "dev-default-printer",
+        "power-plan-balanced"
+      ]
+    },
+    {
+      "id": "minimal-idle",
+      "name": "Amethyst Minimal Idle",
+      "for": "As little as possible running while you do nothing.",
+      "expect": "The gain depends on the apps on this PC. Turn off startup apps you do not need in Settings > Apps > Startup.",
+      "tweaks": [
+        "priv-activity-upload",
+        "sys-widgets-off",
+        "sys-recall-off",
+        "sys-suggestions-off",
+        "sys-activity-history",
+        "sys-search-web-off",
+        "sys-background-apps",
+        "sys-reopen-apps-off",
+        "lean-resume-off",
+        "lean-lockscreen-widgets",
+        "game-recording-off",
+        "upd-delivery-http",
+        "startup-junk-entries",
+        "power-plan-balanced",
+        "power-display-10"
+      ]
+    },
+    {
+      "id": "max-performance",
+      "name": "Amethyst Maximum Performance",
+      "for": "Heavy work and games on a plugged-in PC.",
+      "expect": "Slightly quicker reactions after idle, more heat and power use. The highest clocks do not change.",
+      "tweaks": [
+        "game-mode-on",
+        "game-hags",
+        "game-windowed-optimizations",
+        "game-recording-off",
+        "net-tcp-window",
+        "net-rss",
+        "net-rsc",
+        "net-wifi-performance",
+        "power-plan-high",
+        "power-cpu-responsive",
+        "power-pcie-full",
+        "dev-usb-awake"
+      ]
+    },
+    {
+      "id": "competitive",
+      "name": "Amethyst Competitive",
+      "for": "Online shooters and other games where steady input and network matter.",
+      "expect": "Direct mouse input, no interruptions, no hidden recording. Discord, Steam and other apps are not closed.",
+      "tweaks": [
+        "game-mode-on",
+        "game-hags",
+        "game-windowed-optimizations",
+        "game-vrr-windows",
+        "game-recording-off",
+        "game-mouse-acceleration-off",
+        "game-accessibility-hotkeys",
+        "game-gamebar-tips",
+        "game-no-audio-ducking",
+        "update-no-auto-restart",
+        "upd-delivery-http",
+        "net-tcp-window",
+        "net-rss",
+        "net-wifi-performance",
+        "power-plan-balanced",
+        "power-cpu-responsive",
+        "dev-usb-awake"
+      ]
+    }
+  ]
+}

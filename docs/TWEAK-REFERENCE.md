@@ -1,6 +1,6 @@
 # Amethyst OS: reference of every change
 
-Generated from the playbook files by the release tooling. Version: **1.1.0**.
+Generated from the playbook files by the release tooling. Version: **1.2.0**.
 
 Classes: **1** verified and useful, **2** valid but depends on your PC or taste, **3** redundant, **4** obsolete, **5** unsupported, **6** potentially harmful, **7** unverified. Only class 1 and 2 are applied. Everything in class 3 to 7 was removed and is only *undone* on PCs where an earlier version applied it.
 
@@ -43,7 +43,7 @@ Classes: **1** verified and useful, **2** valid but depends on your PC or taste,
 
 ## Single tweaks
 
-Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks.cmd`. "always" = no checkbox.
+Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks.cmd`. "always" = no checkbox. "on request" = not applied by the playbook, except where the registry list below sets the same value.
 
 | Tweak | Class | Option | What it does | Drawback |
 |---|---|---|---|---|
@@ -56,7 +56,6 @@ Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks
 | Turn off application compatibility tracing (`priv-appcompat-tracing`) | 1 | always | AppCompat policies: API sampling, application footprint, install tracing, Win32 app backup scan (DisableAPISamping is the real, misspelled, value name). | None for normal use. Program Compatibility Assistant itself is already disabled. |
 | Stop the telemetry ETW autologgers (`priv-diagtrack-autologger`) | 1 | always | AutoLogger-Diagtrack-Listener and SQMLogger Start = 0 (only if the logger keys exist). | None; DiagTrack is disabled anyway. |
 | Do not send license validation telemetry (`priv-license-telemetry`) | 1 | always | Software Protection Platform policy NoGenTicket = 1 ("Turn off KMS Client Online AVS Validation"). | None: activation and licensing are not affected. |
-| MSRT: do not report infection information (`priv-msrt-reporting`) | 1 | always | MRT policy DontReportInfectionInformation = 1. | None. Defender is not affected. |
 | Opt out of PowerShell 7 and .NET CLI telemetry (`priv-dev-telemetry`) | 1 | always | Machine environment variables POWERSHELL_TELEMETRY_OPTOUT = 1 and DOTNET_CLI_TELEMETRY_OPTOUT = 1. | None. |
 | Disable search highlights and cloud search (`priv-search-highlights`) | 1 | always | Policy EnableDynamicContentInWSB = 0; per-user: no dynamic search box, no Microsoft-account / work-account cloud results, no device search history. | OneDrive/Outlook content no longer appears in Windows Search results. |
 | Remove promotions from Settings (`priv-settings-promos`) | 1 | always | AllowOnlineTips = 0, account notifications off, "finish setting up your device" (SCOOBE) off. | None. |
@@ -112,11 +111,59 @@ Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks
 | Icons instead of thumbnails in network folders (`exp-network-icons-only`) | 2 | `no-network-thumbnails` | Policy "Turn off the display of thumbnails and only display icons on network folders" (DisableThumbnailsOnNetworkFolders = 1). | Network folders show file-type icons only. |
 | No snap-layout flyout on the maximize button (`ui-no-snap-flyout`) | 2 | `no-snap-flyout` | Settings > System > Multitasking "Show snap layouts when I hover over a window's maximize button" off. | Use Win+Z or drag windows to screen edges to snap. |
 | Controller Xbox button does not open Game Bar (`game-no-nexus-gamebar`) | 2 | `no-controller-gamebar` | Settings > Gaming > Game Bar "Open Game Bar using this button on a controller" off. | Open Game Bar with Win+G instead. |
+| Turn off Widgets (`sys-widgets-off`) | 2 | on request | Policy "Allow widgets" (Dsh AllowNewsAndInterests) = 0. | No weather or news board. |
+| Turn off Recall snapshots (`sys-recall-off`) | 2 | on request | WindowsAI policies DisableAIDataAnalysis = 1 and AllowRecallEnablement = 0. | Recall cannot be used. |
+| Turn off the advertising ID (`sys-advertising-id`) | 1 | on request | The switch in Settings > Privacy > General (AdvertisingInfo Enabled = 0). | Ads in apps are less personal, not fewer. |
+| No tips and suggested apps from Windows (`sys-suggestions-off`) | 1 | on request | The switches for tips, suggested content in Settings and silently installed apps (ContentDeliveryManager). | None. |
+| No personalised offers from diagnostic data (`sys-tailored-off`) | 1 | on request | User policy DisableTailoredExperiencesWithDiagnosticData = 1. | None. |
+| Turn off activity history (`sys-activity-history`) | 1 | on request | System policies EnableActivityFeed = 0 and PublishUserActivities = 0. | None on Windows 11, where Timeline is gone. |
+| Do not let Store apps run in the background (`sys-background-apps`) | 2 | on request | App privacy policy LetAppsRunInBackground = 2 (force deny). | Mail, chat and alarm apps from the Store give no notifications while closed. |
+| Turn off clipboard history (`sys-clipboard-history`) | 2 | on request | System policy AllowClipboardHistory = 0. | Win+V shows no history. Normal copy and paste keeps working. |
+| Turn off Windows Error Reporting (`sys-error-reporting`) | 2 | on request | Policy "Disable Windows Error Reporting" (Disabled = 1). | Fewer details when you need to find out why a program crashes. |
+| No web results in Windows Search (`sys-search-web-off`) | 2 | on request | User policy DisableSearchBoxSuggestions = 1. | No web suggestions while typing. |
+| Do not reopen apps after a restart (`sys-reopen-apps-off`) | 1 | on request | The switch "Automatically save my restartable apps" in Settings > Accounts > Sign-in options (RestartApps = 0). | Apps you had open are not reopened. |
+| Turn off Reserved Storage (`sys-reserved-storage`) | 2 | on request | Set-WindowsReservedStorageState. Windows normally keeps several GB free for updates. | A Windows update can fail when the drive is almost full. |
+| No update sharing with other PCs (`upd-delivery-http`) | 1 | on request | Delivery Optimization policy DODownloadMode = 0 (download from Microsoft only). | Homes with several PCs download each update once per PC. |
+| Active hours from 08:00 to 02:00 (`upd-active-hours`) | 1 | on request | Windows Update policies SetActiveHours = 1, ActiveHoursStart = 8, ActiveHoursEnd = 2 (18 hours is the longest range Windows allows). | The hours can no longer be changed in Settings until you undo this. |
+| Always tell me when a restart is needed (`upd-restart-notice`) | 1 | on request | The switch "Notify me when a restart is required" in Windows Update > Advanced options. | One more notification. |
+| No driver updates through Windows Update (`upd-no-drivers`) | 2 | on request | Policy "Do not include drivers with Windows Updates" (ExcludeWUDriversInQualityUpdate = 1). Security updates are not affected. | You must update all drivers yourself, also ones that fix security problems. |
+| Turn on Game Mode (`game-mode-on`) | 2 | on request | The switch in Settings > Gaming > Game Mode (AutoGameModeEnabled = 1). | None known. Turn it off for one game if that game stutters. |
+| Turn off background game recording (`game-recording-off`) | 2 | on request | The capture switches of Game Bar (AppCaptureEnabled = 0, GameDVR_Enabled = 0). | Win+Alt+R and "record what happened" stop working. Other recorders keep working. |
+| Variable refresh rate for windowed games (`game-vrr-windows`) | 2 | on request | The "Variable refresh rate" switch in Settings > Display > Graphics (VRROptimizeEnable = 1). | Some monitors flicker with it. |
+| Turn on Auto HDR (`game-auto-hdr`) | 2 | on request | The "Auto HDR" switch in Settings > Display > Graphics (AutoHDREnable = 1). | Costs a little graphics performance and changes how games look. |
+| Do not lower game sound during calls (`game-no-audio-ducking`) | 1 | on request | Sound settings > Communications > "Do nothing" (UserDuckingPreference = 3). | Calls may be harder to hear over loud games. |
+| Make sure TCP window scaling is normal (`net-tcp-window`) | 2 | on request | Receive window auto-tuning level = normal, the Windows default. Old "network boosters" often turn it off. | None. |
+| Make sure receive side scaling is on (`net-rss`) | 2 | on request | Global RSS = enabled, the Windows default. | None. |
+| Make sure receive segment coalescing is on (`net-rsc`) | 2 | on request | Global RSC = enabled, the Windows default. | Can slow down some virtual switches; undo it if a virtual machine has slow downloads. |
+| Turn on ECN (`net-ecn`) | 2 | on request | TCP Explicit Congestion Notification = enabled. | A few old routers and servers handle it badly. |
+| Windows may not switch off the network adapter (`net-adapter-awake`) | 2 | on request | The box "Allow the computer to turn off this device to save power" of each connected physical adapter. | Slightly more power use. Wake-on-LAN may stop working. Does not lower ping on a connection that already works. |
+| Turn off Energy-Efficient Ethernet (`net-eee-off`) | 2 | on request | The *EEE property of the wired adapter = 0, only when the driver offers it. | Slightly more power use. Does not make a stable connection faster. |
+| Wi-Fi: no power saving while plugged in (`net-wifi-performance`) | 2 | on request | Power plan > Wireless adapter settings > Power saving mode = Maximum performance (plugged in only). | Slightly more power use. |
+| Show file extensions (`ui-file-extensions`) | 2 | on request | Explorer option HideFileExt = 0. | Names are longer. |
+| Show hidden files (`ui-hidden-files`) | 1 | on request | Explorer option Hidden = 1. Protected system files stay hidden. | More items in each folder. |
+| Open File Explorer to This PC (`ui-explorer-this-pc`) | 1 | on request | Explorer option LaunchTo = 1. | Quick access is one click away. |
+| Navigation pane follows the open folder (`ui-nav-expand`) | 1 | on request | Explorer option NavPaneExpandToCurrentFolder = 1. | The tree scrolls while you browse. |
+| Taskbar icons on the left (`ui-taskbar-left`) | 1 | on request | Taskbar alignment TaskbarAl = 0. | Preference only. |
+| Show search as an icon only (`ui-taskbar-search-icon`) | 1 | on request | Taskbar search SearchboxTaskbarMode = 1. | Preference only. |
+| Hide the Task view button (`ui-taskview-off`) | 1 | on request | Taskbar option ShowTaskViewButton = 0. | Use Win+Tab instead. |
+| Alt+Tab shows windows only, no browser tabs (`ui-alttab-windows`) | 1 | on request | Multitasking option MultiTaskingAltTabFilter = 3. | Edge tabs are not listed. |
+| Show This PC on the desktop (`ui-desktop-this-pc`) | 1 | on request | The box in Desktop icon settings. | One more icon. |
+| Dark mode (`ui-dark`) | 1 | on request | AppsUseLightTheme = 0 and SystemUsesLightTheme = 0. | Preference only. |
+| Turn off AutoPlay (`dev-autoplay-off`) | 1 | on request | The switch in Settings > Bluetooth & devices > AutoPlay (DisableAutoplay = 1). | Open drives yourself in Explorer. |
+| Windows does not change the default printer (`dev-default-printer`) | 1 | on request | The switch "Let Windows manage my default printer" (LegacyDefaultPrinterMode = 1). | None. |
+| USB devices are not put to sleep (`dev-usb-awake`) | 2 | on request | Power plan > USB selective suspend = off (plugged in only). | Slightly more power use. |
+| Use the Balanced plan (`power-plan-balanced`) | 2 | on request | Activates Windows' own Balanced plan. | None. |
+| Use the High performance plan (`power-plan-high`) | 2 | on request | Activates Windows' own High performance plan. | More heat, noise and power use. Usually no higher frame rate. |
+| CPU speeds up sooner (`power-cpu-responsive`) | 2 | on request | Energy performance preference = 0 (performance) in the active plan, plugged in. | More power use at light load. The highest clock does not change. |
+| PCI Express link power saving off (`power-pcie-full`) | 2 | on request | Link State Power Management = off in the active plan, plugged in. | More power use at idle. |
+| Never sleep while plugged in (`power-no-sleep`) | 2 | on request | Sleep after = never in the active plan, plugged in. The display still turns off. | The PC uses power all day when you leave it on. |
+| Display off after 10 minutes (`power-display-10`) | 1 | on request | Turn off the display after 600 seconds in the active plan, plugged in. | Preference only. |
 
 ### Retired tweaks (undone automatically)
 
 | Tweak | Class | Why |
 |---|---|---|
+| MSRT: do not report infection information (`priv-msrt-reporting`) | 2 | Belongs to a Windows security tool. Amethyst leaves all security components as they are. |
 | Disable NTFS last-access timestamps (`storage-last-access`) | 3 | Windows already manages this by itself and turns the timestamps off on large volumes. |
 | Multimedia scheduler: reserve 10% instead of 20% for background (`game-mmcss-responsiveness`) | 7 | Only affects threads registered with the multimedia scheduler (mostly audio), not game rendering; no measured gain. |
 | Disable background power throttling (`adv-power-throttling-off`) | 6 | Works against the Windows scheduler (background work competes with the game). Per app: powercfg /powerthrottling disable /path <exe>. |

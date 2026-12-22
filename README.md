@@ -27,6 +27,9 @@ Amethyst OS removes preinstalled apps and ads, reduces data collection and backg
 
 It does **not** touch Defender, Firewall, Windows Update, the pagefile, memory compression, TRIM, timers or TCP settings, and it makes no FPS promises.
 
+## More tweaks
+The playbook adds more single tweaks that stay off until you pick them. Open `C:\AmethystBackup\Amethyst-Tweaks.cmd` to apply or undo them one by one. There are also [four profiles](docs/ENGINE.md#profiles) for the command line.
+
 ## Undo
 - **One tweak:** `C:\AmethystBackup\Amethyst-Tweaks.cmd`
 - **Everything that can be restored:** open PowerShell as administrator and run

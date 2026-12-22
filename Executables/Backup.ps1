@@ -154,9 +154,24 @@ if ($dir -eq $script:AmOriginalDir) {
 }
 
 # Ship the restore tooling next to the backup so it works without the playbook files
-foreach ($f in 'Restore.ps1','Common.ps1','ServiceList.ps1','Measure.ps1','Tweaks.ps1','TweakCatalog.ps1','Amethyst-Tweaks.cmd','RestorePoint-Diag.ps1') {
+foreach ($f in 'Restore.ps1','Common.ps1','ServiceList.ps1','Measure.ps1','Tweaks.ps1','TweakCatalog.ps1','Amethyst-Tweaks.cmd','RestorePoint-Diag.ps1','SelfTest.ps1') {
     Copy-Item -Path (Join-Path $PSScriptRoot $f) -Destination $script:AmBackupRoot -Force -ErrorAction SilentlyContinue
 }
+foreach ($d in 'Modules','Catalog','Config') {
+    $to = Join-Path $script:AmBackupRoot $d; New-Item -ItemType Directory -Path $to -Force | Out-Null
+    Get-ChildItem -LiteralPath $to -File | Remove-Item -Force -ErrorAction SilentlyContinue
+    Copy-Item -Path (Join-Path $PSScriptRoot "$d\*") -Destination $to -Force -ErrorAction SilentlyContinue
+}
+# Scripts in this folder are started as administrator, but folders in C:\ can be changed by every user of the
+# PC by default. Only administrators may change it from now on; everyone can still read it. (Well-known SIDs:
+# S-1-5-32-544 Administrators, S-1-5-18 SYSTEM, S-1-5-32-545 Users.)
+try {
+    & icacls.exe $script:AmBackupRoot /setowner '*S-1-5-32-544' /T /C /Q 2>&1 | Out-Null
+    $o = & icacls.exe $script:AmBackupRoot /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /Q 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "$o" }
+    & icacls.exe "$script:AmBackupRoot\*" /reset /T /C /Q 2>&1 | Out-Null
+    Write-AmLog APPLIED "Only administrators can change $script:AmBackupRoot"
+} catch { Write-AmLog WARN "Could not protect $script:AmBackupRoot from changes by other users: $($_.Exception.Message)" }
 
 if ($critical) {
     Write-AmLog FAILED 'Critical backup step failed - halting before any system change.'
