@@ -48,5 +48,7 @@ function Get-AmReturnPlan($Snapshot, $Current) {
         $now = [string]$Current.Tweaks.($p.Name); if (-not $now -or $now -eq [string]$p.Value) { continue }
         if ($p.Value -eq 'NotApplied' -and $now -in 'Applied', 'Partial') { [pscustomobject]@{ Id = $p.Name; Action = 'undo' } }
         elseif ($p.Value -eq 'Applied' -and $now -in 'NotApplied', 'Partial') { [pscustomobject]@{ Id = $p.Name; Action = 'apply' } }
+        # Which half was set is not something a tweak can go back to by itself: tell instead of staying silent.
+        elseif ($p.Value -eq 'Partial' -and $now -in 'Applied', 'NotApplied') { [pscustomobject]@{ Id = $p.Name; Action = 'by hand' } }
     }
 }

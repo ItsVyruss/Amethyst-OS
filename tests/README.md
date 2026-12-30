@@ -15,6 +15,9 @@ stand-in. A command without a stand-in stops the test. Files are only written to
 | RoundTrip | every tweak without a script: apply, check, undo, and the PC is exactly as before (2 PCs, 2 starting states) |
 | Features | diagnosis rules, snapshots, export and import, report, search, menu |
 | Measure | verdicts and frame time figures |
+| Taskbar | pin lists: Edge removed, old leftovers, Store apps, damaged lists, refused writes, other accounts, undo; combined buttons |
+| WinRust | Rust shell with a pretend installer: failed download, blocked parts, crash, power cut, undo, update; packages; databases |
+| Safety | damaged records, power cut in the middle of a tweak, prepared files, publisher and browser checks |
 
 They cannot show whether Windows itself accepts a value or how it behaves afterwards. For that, use a virtual machine
 and `Executables\SelfTest.ps1`.

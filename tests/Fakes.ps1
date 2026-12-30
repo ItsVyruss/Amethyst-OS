@@ -25,6 +25,7 @@ public class FakeRoot {
     public bool Has(string s) { s = Norm(s); return Keys.ContainsKey(s) || Keys.Keys.Any(k => k.StartsWith(s + "\\", StringComparison.OrdinalIgnoreCase)); }
     public FakeKey OpenSubKey(string s, bool w) { s = Norm(s); if (!Has(s)) return null; return new FakeKey(this, s, w); }
     public FakeKey CreateSubKey(string s) { s = Norm(s); if (!Keys.ContainsKey(s)) Keys[s] = new SortedDictionary<string, FakeValue>(StringComparer.OrdinalIgnoreCase); return new FakeKey(this, s, true); }
+    public string[] GetSubKeyNames() { return Keys.Keys.Select(k => k.Split('\\')[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(); }
     public void DeleteSubKeyTree(string s, bool t) { s = Norm(s); foreach (var k in Keys.Keys.Where(k => k.Equals(s, StringComparison.OrdinalIgnoreCase) || k.StartsWith(s + "\\", StringComparison.OrdinalIgnoreCase)).ToList()) Keys.Remove(k); }
     public string Dump() { var l = new List<string>(); foreach (var k in Keys) foreach (var v in k.Value) { var a = v.Value.Data as Array; l.Add(Name + "\\" + k.Key + "|" + v.Key + "=" + v.Value.Kind + ":" + (a != null ? string.Join(",", a.Cast<object>()) : Convert.ToString(v.Value.Data))); } return string.Join("\n", l).ToLowerInvariant(); }
 }
@@ -64,7 +65,7 @@ function New-FakePC {
         NicProps = @{ '*EEE' = '1'; '*InterruptModeration' = '1'; '*FlowControl' = '3'; '*RSS' = '0'; 'EnableGreenEthernet' = '1'; '*LsoV2IPv4' = '0'; '*LsoV2IPv6' = '0'; '*TCPChecksumOffloadIPv4' = '0' }; NicPower = 'Enabled'
     }
     foreach ($s in 'Spooler', 'SysMain', 'wuauserv', 'BITS', 'CryptSvc', 'Winmgmt', 'EventLog', 'Schedule', 'Audiosrv', 'Dhcp', 'Dnscache', 'WinDefend', 'mpssvc') { $script:FHKLM.CreateSubKey("SYSTEM\CurrentControlSet\Services\$s").SetValue('Start', 2, 'DWord') }
-    foreach ($s in 'DiagTrack', 'RemoteRegistry', 'WSearch', 'MapsBroker', 'Fax') { $script:FHKLM.CreateSubKey("SYSTEM\CurrentControlSet\Services\$s").SetValue('Start', 2, 'DWord') }
+    foreach ($s in 'DiagTrack', 'RemoteRegistry', 'WSearch', 'MapsBroker', 'Fax', 'DusmSvc') { $script:FHKLM.CreateSubKey("SYSTEM\CurrentControlSet\Services\$s").SetValue('Start', 2, 'DWord') }
     $script:FHKLM.CreateSubKey('SYSTEM\CurrentControlSet\Services\SysMain').SetValue('Start', 4, 'DWord')
     $script:AmNicCache = @{}; $script:AmFeatureCache = $null; $script:AmDevPowerCache = $null
 }
@@ -116,9 +117,12 @@ function Get-WindowsReservedStorageState { [pscustomobject]@{ ReservedStorageSta
 function Set-WindowsReservedStorageState { param($State, $ErrorAction) $script:PC.Reserved = $State }
 function Get-CimInstance { param($ClassName, $Namespace, $Filter, $ErrorAction) if ("$ClassName" -eq 'MSPower_DeviceEnable') { $script:PC.DevPower } }
 function Set-CimInstance { param($InputObject, $Property, $ErrorAction) $InputObject.Enable = $Property.Enable }
+function Get-AppxPackage { foreach ($n in 'A', 'B', 'C', 'D', 'Good') { [pscustomobject]@{ PackageFamilyName = "${n}_abcdefgh12345" } } }
+function Get-NetAdapterStatistics { param([Parameter(ValueFromPipeline)]$InputObject, $ErrorAction) process { [pscustomobject]@{ ReceivedUnicastPackets = 1000; SentUnicastPackets = 1000; ReceivedPacketErrors = 0; OutboundPacketErrors = 0 } } }
+function Get-PnpDevice { }
 function Get-WinEvent { throw 'offline test: no event log' }
 # Everything else that could change a PC stops the test. Files may only be touched below the test folder.
-foreach ($c in 'reg.exe', 'icacls.exe', 'dism.exe', 'sfc.exe', 'chkdsk.exe', 'defrag.exe', 'w32tm.exe', 'Stop-Process', 'Stop-Service', 'Start-Service', 'Set-Service', 'Clear-DnsClientCache', 'Delete-DeliveryOptimizationCache', 'Restart-Computer', 'Stop-Computer', 'Checkpoint-Computer', 'Invoke-CimMethod', 'New-ItemProperty', 'Remove-ItemProperty', 'schtasks.exe', 'Remove-AppxPackage', 'Start-Process') { Set-Item "function:$c" ([scriptblock]::Create("throw 'offline test: $c was called'")) }
+foreach ($c in 'reg.exe', 'icacls.exe', 'dism.exe', 'sfc.exe', 'chkdsk.exe', 'defrag.exe', 'w32tm.exe', 'Stop-Process', 'Stop-Service', 'Start-Service', 'Set-Service', 'Clear-DnsClientCache', 'Delete-DeliveryOptimizationCache', 'Restart-Computer', 'Stop-Computer', 'Checkpoint-Computer', 'Invoke-CimMethod', 'New-ItemProperty', 'Remove-ItemProperty', 'schtasks.exe', 'Remove-AppxPackage', 'Start-Process', 'taskkill.exe') { Set-Item "function:$c" ([scriptblock]::Create("throw 'offline test: $c was called'")) }
 foreach ($c in 'Remove-Item', 'Move-Item', 'New-Item', 'Copy-Item', 'Set-Content') {
     Set-Item "function:$c" ([scriptblock]::Create("
         `$t = @(`$args | Where-Object { `$_ -is [string] -and `$_ -match '^[A-Za-z]:\\\\' }) + @(`$args | Where-Object { `$_ -is [array] } | ForEach-Object { `$_ })
@@ -131,11 +135,33 @@ New-FakePC
 . (Join-Path $script:Src 'Common.ps1')
 $script:AmComponent = 'Test'
 function Write-Host { $script:Screen += "$args`n" }   # quiet, and readable for the tests
-$env:TEMP = $script:Work
+$script:RealProgramFiles = $env:ProgramFiles
+$env:TEMP = $script:Work; $env:APPDATA = Join-Path $script:Work 'AppData'; $env:ProgramFiles = Join-Path $script:Work 'PF'; $env:ProgramData = Join-Path $script:Work 'PD'
+[void][IO.Directory]::CreateDirectory($env:APPDATA)
 . (Join-Path $script:Src 'Modules\Amethyst.Load.ps1')
 function Get-AmRoot([string]$Hive) { switch ($Hive) { 'HKLM' { $script:FHKLM } 'HKCU' { $script:FHKCU } 'HKU' { $script:FHKU } default { throw "unknown hive '$Hive'" } } }
 function Write-AmLog { param([Parameter(Mandatory)][ValidateSet('APPLIED', 'ALREADY', 'SKIPPED', 'FAILED', 'INFO', 'WARN')][string]$Result, [Parameter(Mandatory)][string]$Message) if ($script:AmCounts.ContainsKey($Result)) { $script:AmCounts[$Result]++ }; $script:LastLog = "$Result $Message" }
 
+function Get-Am7Zip { $z = Join-Path $script:RealProgramFiles '7-Zip\7z.exe'; if ([IO.File]::Exists($z)) { $z } }   # only packs and reads files in the test folder
+# Pretend WinRust: "installs" by making empty files in the pretend Program Files.
+function Reset-FakeWinRust { $script:WR = @{ Calls = @(); Blocked = @(); Stuck = @(); Extra = @(); Offline = $false; Latest = 'v0.9.1'; CutPower = $false }; foreach ($d in $env:ProgramFiles, $env:ProgramData) { if ([IO.Directory]::Exists($d)) { [IO.Directory]::Delete($d, $true) } }; [IO.Directory]::GetFiles($env:APPDATA, 'topbar-*') | ForEach-Object { [IO.File]::Delete($_) } }
+function Set-FakePart([string]$Name, [bool]$There) { $f = Join-Path $env:ProgramFiles ((Get-AmWinRustConfig).components | Where-Object { $_.name -eq $Name }).file; if ($There) { [void][IO.Directory]::CreateDirectory((Split-Path $f)); [IO.File]::WriteAllText($f, '') } elseif ([IO.File]::Exists($f)) { [IO.File]::Delete($f) } }
+function Set-FakeWinRust([string]$Version) { $h = Get-AmWinRustHome; [void][IO.Directory]::CreateDirectory((Split-Path $h)); [void][IO.Directory]::CreateDirectory("$env:ProgramData\WinRust"); [IO.File]::WriteAllText($h, ''); [IO.File]::WriteAllText((Join-Path (Split-Path $h) 'version.txt'), $Version) }
+function Get-AmWinRustFile($Config) { $script:WR.Calls += 'download'; if ($script:WR.Offline) { throw 'WinRust could not be downloaded' }; $f = Join-Path $script:Work 'dl.exe'; [IO.File]::WriteAllText($f, ''); $f }
+function Get-AmWinRustLatest { $script:WR.Latest }
+function Invoke-AmWinRust([string]$Exe, [string]$Arguments, [int]$Minutes) {
+    if (-not [IO.File]::Exists($Exe)) { throw "no such program: $Exe" }
+    $script:WR.Calls += $Arguments; $a = @($Arguments -split ' '); $n = @($a | Select-Object -Skip 1 | Where-Object { $_ -notlike '--*' }); $text = ''; $code = 0
+    switch ($a[0]) {
+        'install' { if ($a -contains '--dry-run') { $text = @{ components = @(@($n + $script:WR.Extra) | ForEach-Object { @{ name = $_ } }) } | ConvertTo-Json -Depth 4 } else { if ($Exe -ne (Get-AmWinRustHome)) { Set-FakeWinRust 'v0.9.1' }; foreach ($x in $n) { if ($script:WR.Blocked -contains $x) { $code = 1; $text = "$x failed" } else { Set-FakePart $x $true }; if ($script:WR.CutPower) { throw 'power cut' } } } }
+        'uninstall' { foreach ($x in $n) { if ($script:WR.Stuck -notcontains $x) { Set-FakePart $x $false } } }
+        'rollback' { foreach ($x in (Get-AmWinRustConfig).components) { if ($script:WR.Stuck -notcontains $x.name) { Set-FakePart $x.name $false } }; [IO.File]::Delete((Get-AmWinRustHome)) }
+        'update' { Set-FakeWinRust 'v0.9.1' }
+        'autoupdate' { if ($a[1] -eq 'approved' -and $script:WR.Blocked -notcontains 'update') { Set-FakeWinRust $a[2] } }
+    }
+    [pscustomobject]@{ Code = $code; Text = $text }
+}
+Reset-FakeWinRust
 function Set-FakeHardware([ValidateSet('Desktop', 'Laptop')][string]$Kind) {
     $d = $Kind -eq 'Desktop'
     $script:AmEnv = [pscustomobject]@{ Build = 26200; UBR = 7000; DisplayVersion = '25H2'; Edition = 'Professional'; ProductName = 'Windows 11 Pro'; IsPortable = -not $d; IsVM = $false; User = 'test' }

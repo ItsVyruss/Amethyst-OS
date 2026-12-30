@@ -15,6 +15,9 @@
 #    .\Tweaks.ps1 -Mode Explain -Id game-hags        what, why, default, risk, source, undo
 #    .\Tweaks.ps1 -Mode Preview -Id game-hags        present and new value of everything it would change
 #    .\Tweaks.ps1 -Mode Guide [-Name timer-resolution]   popular tweaks we left out, and advice
+#    .\Tweaks.ps1 -Mode WinRust [-Name update]     what is installed of the Rust shell; one update
+#    .\Tweaks.ps1 -Mode Database -Path folder       all tweaks, services and removed apps as .json and .csv
+#    .\Tweaks.ps1 -Mode NvidiaProfile -Path my.nip  what an NVIDIA Profile Inspector file would change
 #    .\Tweaks.ps1 -Mode History                      what was applied and undone, newest last
 #    .\Tweaks.ps1 -Mode Changed                      adapter, TCP, power and similar settings: original and current value
 #    .\Tweaks.ps1 -Mode Report                       all of it as one HTML file in C:\AmethystBackup
@@ -52,7 +55,7 @@
 #    - Exit code 0 = OK, 1 = at least one tweak FAILED (AME Wizard shows an error, the playbook goes on).
 # =================================================================================================
 param(
-    [ValidateSet('Apply', 'Undo', 'Status', 'List', 'Menu', 'Record', 'Profile', 'Changed', 'Diagnose', 'Recommend', 'Search', 'Explain', 'Preview', 'Guide', 'History', 'Report', 'Startup', 'Snapshot', 'Compare', 'Return', 'Export', 'Import')][string]$Mode = 'Status',
+    [ValidateSet('Apply', 'Undo', 'Status', 'List', 'Menu', 'Record', 'Profile', 'Changed', 'Diagnose', 'Recommend', 'Search', 'Explain', 'Preview', 'Guide', 'History', 'Report', 'Startup', 'Snapshot', 'Compare', 'Return', 'Export', 'Import', 'NvidiaProfile', 'WinRust', 'Database')][string]$Mode = 'Status',
     [string[]]$Option,
     [string[]]$Id,
     [string]$Name,
@@ -96,7 +99,7 @@ Write-AmLog INFO ("{0} | build {1}.{2} ({3}) | edition {4} | {5}{6} | user {7} |
     $(if ($script:AmEnv.IsPortable) { 'battery present' } else { 'no battery' }), $(if ($script:AmEnv.IsVM) { ', virtual machine' } else { '' }), $script:AmEnv.User, $Mode)
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-$changes = $Mode -in 'Apply', 'Undo', 'Menu', 'Record', 'Profile', 'Recommend', 'Report', 'Snapshot', 'Return', 'Import' -or ($Mode -eq 'Startup' -and $To)
+$changes = $Mode -in 'Apply', 'Undo', 'Menu', 'Record', 'Profile', 'Recommend', 'Report', 'Snapshot', 'Return', 'Import' -or ($Mode -eq 'Startup' -and $To) -or ($Mode -eq 'WinRust' -and $Name -eq 'update')
 if ($Mode -eq 'Profile' -and ($DryRun -or -not $Name)) { $changes = $false }
 if ($changes -and -not $isAdmin) { Write-AmLog FAILED 'Run this from an elevated (Administrator) PowerShell.'; exit 1 }
 
@@ -107,6 +110,8 @@ if ($changes) {
     try { $got = $lock.WaitOne(30000) } catch [Threading.AbandonedMutexException] { $got = $true }
     if (-not $got) { Write-AmLog FAILED 'Another Amethyst change is still running. Wait until it is done, then run this again.'; exit 1 }
 }
+
+if ($changes -and -not $DryRun -and $Mode -notin 'Record', 'Report', 'Snapshot') { try { Repair-AmInterrupted } catch { Write-AmLog WARN "An interrupted change could not be checked: $($_.Exception.Message)" } }
 
 function Select-AmTweaks {
     $sel = @()
@@ -160,6 +165,12 @@ switch ($Mode) {
     'Explain' { foreach ($t in @(Select-AmTweaks)) { Write-AmTitle $t.Name; Write-AmTweakInfo $t; $why = Get-AmSupport $t; Write-Host "  This PC    $(if ($why) { $why } else { Get-AmTweakState $t })" }; exit 0 }
     'Preview' { Write-AmPreview @(Select-AmTweaks); exit 0 }
     'Guide' { Write-AmGuide $Name; exit 0 }
+    'NvidiaProfile' { try { Write-AmNip $Path; exit 0 } catch { Write-AmLog FAILED "NvidiaProfile - $($_.Exception.Message)"; exit 1 } }
+    'WinRust' {
+        if ($Name -eq 'update') { try { $r = [string](Update-AmWinRust); if ($r -like 'SKIP:*') { Write-AmLog SKIPPED $r.Substring(5).Trim() } else { Write-AmLog APPLIED $r } } catch { Write-AmLog FAILED "WinRust - $($_.Exception.Message)" }; exit (Complete-AmRun) }
+        Write-AmTitle 'Rust shell (WinRust)'; Write-AmWinRustStatus; exit 0
+    }
+    'Database' { try { Write-Host "Written: $((Export-AmDatabase $Path) -join ', ')"; exit 0 } catch { Write-AmLog FAILED "Database - $($_.Exception.Message)"; exit 1 } }
     'History' { Get-AmJournal 5000 | Where-Object { $_.Stage -eq 'Result' -and $_.Action -in 'Apply', 'Undo', 'Profile' } | Select-Object -Last 200 | Format-Table @{ n = 'Time'; e = { ([string]$_.Time).Substring(0, 16) } }, Run, Action, Id, Result, Detail -AutoSize | Out-String -Width 220 | Write-Host; exit 0 }
     'Report' { try { Write-AmLog APPLIED "Report written to $(Save-AmReport)" } catch { Write-AmLog FAILED "Report: $($_.Exception.Message)" }; exit (Complete-AmRun) }
     'Startup' {

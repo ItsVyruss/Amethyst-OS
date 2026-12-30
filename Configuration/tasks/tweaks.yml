@@ -27,6 +27,17 @@ actions:
       weight: 10
       handleExitCodes: {'!0': error}
 
+  # Always, without a checkbox: buttons combined and no labels. Written for every account in registry.yml;
+  # here it is checked, recorded for Undo and set for new accounts.
+  - !status: {status: 'Combining taskbar buttons'}
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Apply -Id taskbar-combine-always -IncludeDefaultProfile; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 1
+      handleExitCodes: {'!0': error}
+
   - !status: {status: 'Cleaning up the Start menu', option: 'clean-start'}
   - !powerShell:
       option: 'clean-start'
@@ -239,6 +250,48 @@ actions:
       runas: currentUserElevated
       wait: true
       weight: 3
+      handleExitCodes: {'!0': error}
+
+  - !status: {status: 'Switching unneeded network services off', option: 'wired-pc'}
+  - !powerShell:
+      option: 'wired-pc'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option wired-pc; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 1
+      handleExitCodes: {'!0': error}
+
+  # The Rust shell comes after everything else: it replaces the shell while the playbook runs. The Win+Tab switch is
+  # set before it, so that File Explorer is not stopped at all when you keep it.
+  - !status: {status: 'Keeping Win+Tab', option: 'rust-shell-wintab'}
+  - !powerShell:
+      option: 'rust-shell-wintab'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option rust-shell-wintab; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 1
+      handleExitCodes: {'!0': error}
+  - !status: {status: 'Setting up the Rust shell (WinRust)', option: 'rust-shell'}
+  - !powerShell:
+      option: 'rust-shell'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option rust-shell; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 15
+      handleExitCodes: {'!0': error}
+
+  # After the Rust shell: the tweak checks that its search is really there.
+  - !status: {status: 'Switching the Windows search window off', option: 'search-host-off'}
+  - !powerShell:
+      option: 'search-host-off'
+      command: '& .\Tweaks.ps1 -Mode Apply -Option search-host-off; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 1
       handleExitCodes: {'!0': error}
 
   # Final per-tweak state report, LAST so that it includes every option above (in v1.0.8 it ran before

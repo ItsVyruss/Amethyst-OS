@@ -1,6 +1,6 @@
 # Amethyst OS: reference of every change
 
-Generated from the playbook files by the release tooling. Version: **1.3.0**.
+Generated from the playbook files by the release tooling. Version: **1.4.0**.
 
 Classes: **1** verified and useful, **2** valid but depends on your PC or taste, **3** redundant, **4** obsolete, **5** unsupported, **6** potentially harmful, **7** unverified. Only class 1 and 2 are applied. Everything in class 3 to 7 was removed and is only *undone* on PCs where an earlier version applied it.
 
@@ -23,6 +23,9 @@ Classes: **1** verified and useful, **2** valid but depends on your PC or taste,
 | Group Windows services into fewer svchost.exe processes (slightly less RAM; one crashing service can take others with it) | on | `lean-svchost` |
 | Disable Fast Startup (full, clean boot every time; a few seconds slower cold boot) | on | `fast-startup-off` |
 | One-time cleanup: temporary files, component store, update cache (adds several minutes) | on | `maintenance-cleanup` |
+| Use the Rust shell: downloads WinRust 0.9.1, checks it and sets it up. Win+Tab and Windows Search stop working. Can be undone. | off | `rust-shell` |
+| Keep Win+Tab and virtual desktops: File Explorer stays the shell behind the Rust taskbar (uses more memory). Only with the option above. | off | `rust-shell-wintab` |
+| Switch the Windows search window (SearchHost) off when the Rust search is installed. Without the Rust shell this does nothing. | on | `search-host-off` |
 | I don't print: printing services off (also Microsoft Print to PDF) | off | `disable-printing` |
 | Search indexing off (Start still finds apps; searching inside files, and Outlook search, get slower or incomplete) | off | `disable-search-index` |
 | Game recording and broadcasting off for every account (Game Bar overlay, Game Mode and controllers keep working) | off | `gaming-extras` |
@@ -40,6 +43,7 @@ Classes: **1** verified and useful, **2** valid but depends on your PC or taste,
 | Clipboard history service off: Win+V history and clipboard sync stop working (normal copy/paste keeps working) | off | `lean-clipboard` |
 | No snap-layout flyout when hovering a window's maximize button (Win+Z still works) | off | `no-snap-flyout` |
 | The controller Xbox button does not open Game Bar (use Win+G) | off | `no-controller-gamebar` |
+| Network cable only, no data limit: data usage service off, and airplane mode service off when there is no Wi-Fi or Bluetooth | off | `wired-pc` |
 | Undo other tweak tools: Windows defaults for boot timers, scheduler, page file, network and graphics switches (nothing changes on a clean PC) | off | `profile-repair` |
 | More privacy: no web results in Start search, no Recall, no tips and ads, less typing and usage data for Microsoft | off | `profile-privacy` |
 | Calmer updates: no restart while you are signed in, no preview updates, updates are not shared with other PCs | off | `profile-updates` |
@@ -156,6 +160,8 @@ Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks
 | Turn off AutoPlay (`dev-autoplay-off`) | 1 | on request | The switch in Settings > Bluetooth & devices > AutoPlay (DisableAutoplay = 1). | Open drives yourself in Explorer. |
 | Windows does not change the default printer (`dev-default-printer`) | 1 | on request | The switch "Let Windows manage my default printer" (LegacyDefaultPrinterMode = 1). | None. |
 | USB devices are not put to sleep (`dev-usb-awake`) | 2 | on request | Power plan > USB selective suspend = off (plugged in only). | Slightly more power use. |
+| Taskbar buttons: always combined, no labels (`taskbar-combine-always`) | 1 | on request | Settings > Personalization > Taskbar > Taskbar behaviors > "Combine taskbar buttons and hide labels" = Always, on the main screen (TaskbarGlomLevel = 0) and on other screens (MMTaskbarGlomLevel = 0). Removes the policy "Prevent grouping of taskbar items" (NoTaskGrouping), which would override it. | With several windows of one program you choose the window from the preview. |
+| Remove blank icons from the taskbar (`fix-taskbar-pins`) | 2 | on request | Removes taskbar pins whose shortcut, program or Store app no longer exists, for example Microsoft Edge after Amethyst removed it. Working pins keep their place. If the pin list has an unknown format, nothing is changed. | File Explorer restarts once when a pin is removed; open folder windows close. |
 | Use the Balanced plan (`power-plan-balanced`) | 2 | on request | Activates Windows' own Balanced plan. | None. |
 | Use the High performance plan (`power-plan-high`) | 2 | on request | Activates Windows' own High performance plan. | More heat, noise and power use. Usually no higher frame rate. |
 | CPU speeds up sooner (`power-cpu-responsive`) | 2 | on request | Energy performance preference = 0 (performance) in the active plan, plugged in. | More power use at light load. The highest clock does not change. |
@@ -209,6 +215,8 @@ Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks
 | Virtual machine features off (`feat-virtual-machines-off`) | 2 | on request | Turns the Windows features VirtualMachinePlatform, HypervisorPlatform and Microsoft-Hyper-V-All off. | WSL 2, Docker, Windows Sandbox, Hyper-V and some Android emulators stop working. |
 | Ready for WSL 2 and Docker (`dev-wsl2`) | 2 | on request | Turns the Windows feature VirtualMachinePlatform on. Afterwards install a distribution with: wsl --install | The hypervisor runs all the time. |
 | Windows Sandbox (`dev-sandbox`) | 2 | on request | Turns the Windows feature Containers-DisposableClientVM on. | The hypervisor runs all the time. |
+| Helper services of other programs only on demand (`svc-app-helpers-manual`) | 2 | on request | Start type manual instead of automatic for the crash reporter of Autodesk, and for the SQL Server VSS writer when no SQL Server is installed. Only services that exist on this PC. | Autodesk may not send crash reports. |
+| Data usage and airplane mode services off (`svc-wired-pc`) | 2 | `wired-pc` | Service DusmSvc (Data Usage) = disabled. RmSvc (Radio Management) = disabled as well, but only on a PC without any Wi-Fi or Bluetooth adapter. | The Data usage page stays empty and data limits do not work. If you add Wi-Fi or Bluetooth later, undo this tweak, or the switches in Settings do not work. |
 | Feature updates half a year later (`upd-feature-delay`) | 2 | on request | Windows Update policies DeferFeatureUpdates = 1 and DeferFeatureUpdatesPeriodInDays = 180. | New features arrive later. |
 | Monthly updates four days later (`upd-quality-delay`) | 2 | on request | Windows Update policies DeferQualityUpdates = 1 and DeferQualityUpdatesPeriodInDays = 4. | Security fixes arrive four days later. |
 | No optional preview updates (`upd-no-previews`) | 1 | on request | Policy "Enable optional updates" = disabled (SetAllowOptionalContent = 0). | New features arrive with the normal updates. |
@@ -225,6 +233,9 @@ Each can be applied or undone on its own with `C:\AmethystBackup\Amethyst-Tweaks
 | Seconds in the taskbar clock (`ui-clock-seconds`) | 1 | on request | Taskbar option ShowSecondsInSystemClock = 1. | Slightly more power use on laptops, as Windows itself notes. |
 | No suggestions and account notices in Start (`ui-start-notices-off`) | 1 | on request | Start_IrisRecommendations = 0 and Start_AccountNotifications = 0. | None. |
 | No notices in File Explorer (`ui-explorer-notices-off`) | 1 | on request | Explorer option ShowSyncProviderNotifications = 0. | Other cloud programs cannot show notices there either. |
+| Rust shell: keep Win+Tab and virtual desktops (`shell-keep-wintab`) | 2 | `rust-shell-wintab` | Sets NativeDesktop = 1 for WinRust. File Explorer stays the shell and draws the desktop; the taskbar, file manager, search and task manager of WinRust keep working. Without WinRust it changes nothing. | File Explorer keeps running, so the memory that the full Rust shell saves is not saved. The Rust desktop is not shown. |
+| Rust shell (WinRust) (`shell-winrust`) | 2 | `rust-shell` | Downloads WinRust 0.9.1 from its GitHub release, checks it (SHA-256) and installs the full shell: taskbar and Start, desktop and file manager, search, task manager, settings, photo viewer and disk map. Taskbar buttons stay combined without labels. Parts you already have are kept. | Young software by a small project, without a code signature; some antivirus programs block it. Its taskbar runs with administrator rights. Win+Tab does not work (see shell-keep-wintab), Windows Search is switched off, and some tools that extend the Windows desktop do not work. |
+| Windows search window off (SearchHost) (`search-host-off`) | 2 | `search-host-off` | Windows policy "Fully disable Search UI" (DisableSearch = 1). No file of Windows is changed or removed. | No search from Start or with Win+S. Use the search of WinRust (Alt+Space). File Explorer keeps its own search box. Whether the search inside Settings is affected was not tested. |
 | Check and repair Windows files (`maint-check-files`) | 1 | on request | Runs DISM /RestoreHealth, then sfc /scannow. | Takes 10 to 30 minutes and needs the Internet. |
 | Check the Windows drive for errors (`maint-check-drive`) | 1 | on request | Runs chkdsk /scan while Windows is running. Nothing is repaired without asking. | Takes a few minutes. |
 | Optimize the Windows drive now (`maint-optimize-drives`) | 1 | on request | Runs defrag /O: TRIM for an SSD, defragmentation for a hard disk. | A hard disk can take hours. |
@@ -532,7 +543,8 @@ Basis **policy**: the value is defined in the Windows policy templates (ADMX) of
 | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `ShowCopilotButton` | `0` | setting |  |
 | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `Start_IrisRecommendations` | `0` | setting |  |
 | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `Start_AccountNotifications` | `0` | setting |  |
-| `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `TaskbarGlomLevel` | `2` | setting |  |
+| `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `TaskbarGlomLevel` | `0` | setting |  |
+| `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `MMTaskbarGlomLevel` | `0` | setting |  |
 | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `AutoCheckSelect` | `0` | setting |  |
 | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `ShowSyncProviderNotifications` | `0` | setting |  |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced` | `ShowTaskViewButton` | `0` | setting |  |
@@ -585,6 +597,8 @@ Basis **policy**: the value is defined in the Windows policy templates (ADMX) of
 
 | Key | Value | Class | Why |
 |---|---|---|---|
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `NoTaskGrouping` | 6 | removed in v1.0.5 - v1.0.8; see the comment in registry.yml |
+| `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer` | `NoTaskGrouping` | 6 | removed in v1.0.5 - v1.0.8; see the comment in registry.yml |
 | `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance` | `MaintenanceDisabled` | 6 | turned off automatic maintenance (TRIM, updates, health checks) |
 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy` | `LetAppsRunInBackground` | 6 | blocked notifications and sync of every Store app |
 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\NetworkConnectivityStatusIndicator` | `NoActiveProbe` | 6 | broke "connected to the Internet" detection and hotel / cafe sign-in pages |
@@ -644,7 +658,6 @@ Reinstall any of them from the Microsoft Store. The Store itself, Xbox apps, Gam
 - `Disney`
 - `FeedbackHub`
 - `Getstarted`
-- `Microsoft.Microsoft3DViewer`
 - `Microsoft.MicrosoftOfficeHub`
 - `Microsoft.MicrosoftSolitaireCollection`
 - `Microsoft.ZuneVideo`
@@ -675,7 +688,6 @@ Reinstall any of them from the Microsoft Store. The Store itself, Xbox apps, Gam
 - `Microsoft.BingTranslator`
 - `Microsoft.News`
 - `Microsoft.MixedReality.Portal`
-- `Microsoft.Print3D`
 - `Microsoft.Edge.GameAssist`
 - `MicrosoftPCManager`
 - `king.com`

@@ -192,11 +192,7 @@ function Test-AmSettingEqual([string]$Kind, [string]$Current, [string]$Want) { $
 
 # ------------------------------------------------------------------ originals --------------------
 $script:AmSetOrigFile = Join-Path $script:AmTweakDir 'settings-originals.json'
-$script:AmSetOrig = @{}
-if (Test-Path $script:AmSetOrigFile) {
-    try { (Get-Content $script:AmSetOrigFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $script:AmSetOrig[$_.Name] = $_.Value } }
-    catch { Write-AmLog WARN "settings-originals.json unreadable: $($_.Exception.Message)" }
-}
+$script:AmSetOrig = Read-AmRecords $script:AmSetOrigFile
 function Save-AmSettingOriginals {
     $o = [ordered]@{}; foreach ($k in ($script:AmSetOrig.Keys | Sort-Object)) { $o[$k] = $script:AmSetOrig[$k] }
     Write-AmFileSafe $script:AmSetOrigFile ([pscustomobject]$o | ConvertTo-Json -Depth 4)

@@ -13,7 +13,8 @@ function Find-AmBrowser {
     $clientRoots = 'HKLM:\SOFTWARE\Clients\StartMenuInternet', 'HKLM:\SOFTWARE\WOW6432Node\Clients\StartMenuInternet', 'HKCU:\SOFTWARE\Clients\StartMenuInternet'
     foreach ($root in $clientRoots) {
         foreach ($c in @(Get-ChildItem $root -ErrorAction SilentlyContinue)) {
-            if ($c.PSChildName -match 'Edge|IEXPLORE') { continue }
+            # VMware Tools registers itself as a browser (VMWAREHOSTOPEN.EXE) but only opens links on the host PC.
+            if ($c.PSChildName -match 'Edge|IEXPLORE|VMWAREHOSTOPEN') { continue }
             $cmd = (Get-ItemProperty -Path (Join-Path $c.PSPath 'shell\open\command') -ErrorAction SilentlyContinue).'(default)'
             if (-not $cmd) { continue }
             $exe = if ($cmd -match '^\s*"([^"]+)"') { $Matches[1] } else { ($cmd -split '\s+')[0] }
