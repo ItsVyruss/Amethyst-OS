@@ -115,7 +115,7 @@
         "fix-sysmain",
         "fix-memory-compression",
         "fix-cpu-limit",
-        "fix-maintenance",
+        "fix-taskbar-pins", "fix-maintenance",
         "storage-trim"
       ]
     },

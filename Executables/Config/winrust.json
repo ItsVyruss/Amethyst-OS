@@ -1,0 +1,72 @@
+{
+  "about": "What Amethyst sets up of WinRust (https://github.com/HuhDept/WinRust). Read by Modules\\Amethyst.WinRust.ps1. To move to a newer version, read its release notes and source, then change version, size and sha256 together.",
+  "repo": "HuhDept/WinRust",
+  "license": "MIT or Apache-2.0",
+  "version": "v0.9.1",
+  "url": "https://github.com/HuhDept/WinRust/releases/download/v0.9.1/WinRust.exe",
+  "size": 58183168,
+  "sha256": "9bf04ae36bc8feb0d2078b42ebd7ac976dc4fc24ebcc512547348954387c82dc",
+  "architecture": "AMD64",
+  "autoUpdate": false,
+  "components": [
+    {
+      "name": "rust-search",
+      "file": "rs-search\\rs.exe",
+      "shell": false,
+      "what": "file search (Alt+Space); switches Windows Search off"
+    },
+    {
+      "name": "rtaskmgr-win32",
+      "file": "rtaskmgr\\rtaskmgr-win32.exe",
+      "shell": false,
+      "what": "task manager, opens instead of the Windows one"
+    },
+    {
+      "name": "topbar",
+      "file": "topbar\\topbar.exe",
+      "shell": true,
+      "what": "taskbar and Start menu"
+    },
+    {
+      "name": "rust-explorer",
+      "file": "rust-explorer\\rust-explorer.exe",
+      "shell": true,
+      "what": "desktop and file manager, replaces File Explorer as the shell"
+    },
+    {
+      "name": "wiztree",
+      "file": "winrust-disk\\wiztree.exe",
+      "shell": false,
+      "what": "shows what uses the space on a drive"
+    },
+    {
+      "name": "photoview",
+      "file": "photoview\\photoview.exe",
+      "shell": false,
+      "what": "photo viewer (does not become the default)"
+    },
+    {
+      "name": "rust-settings",
+      "file": "rust-settings\\rust-settings.exe",
+      "shell": false,
+      "what": "settings, also those of the taskbar"
+    },
+    {
+      "name": "rust-shortcuts",
+      "file": "rust-shortcuts\\rust-shortcuts.exe",
+      "shell": false,
+      "what": "keyboard shortcuts"
+    }
+  ],
+  "leftOut": {
+    "debloat": "Amethyst already covers it, with its own undo.",
+    "purge": "Cannot be undone.",
+    "wintools": "Replaces Registry Editor, Device Manager and other repair tools.",
+    "rust-explorer-app": "The same file manager as rust-explorer, for use without the Rust shell."
+  },
+  "options": {
+    "topbar-never-combine.txt": null,
+    "topbar-side-titles.txt": null
+  },
+  "colors": "bg=0C0A12;line=2B2438;hover=1B1626;active=2A2140;accent=9B5DE5;text=F3EFFA;dim=A99FBB"
+}

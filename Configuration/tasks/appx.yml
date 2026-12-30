@@ -7,12 +7,12 @@ actions:
   #   Sticky Notes, Journal, WhatsApp, Spotify - removing them deleted the user's own notes, chats and
   #     sign-ins; the playbook runs on a Windows that is already in use.
   #   Paint, Camera, Clock, Sound Recorder, Media Player - everyday tools; Media Player is also the default audio player.
+  #   3D Viewer, Print 3D (since v1.4.0) - still work, run nothing in the background, and cannot be installed again.
   #   Get Help - the troubleshooters in Settings open in it. Quick Assist - remote help.
   - !appx: {name: '*Clipchamp*', type: family}
   - !appx: {name: '*Disney*', type: family}
   - !appx: {name: '*FeedbackHub*', type: family}
   - !appx: {name: '*Getstarted*', type: family}
-  - !appx: {name: '*Microsoft.Microsoft3DViewer*', type: family}
   - !appx: {name: '*Microsoft.MicrosoftOfficeHub*', type: family}
   - !appx: {name: '*Microsoft.MicrosoftSolitaireCollection*', type: family}
   - !appx: {name: '*Microsoft.ZuneVideo*', type: family}
@@ -48,7 +48,6 @@ actions:
   - !appx: {name: 'Microsoft.BingTranslator*', type: family}
   - !appx: {name: 'Microsoft.News*', type: family}
   - !appx: {name: 'Microsoft.MixedReality.Portal*', type: family}
-  - !appx: {name: 'Microsoft.Print3D*', type: family}
   - !appx: {name: 'Microsoft.Edge.GameAssist*', type: family}
   - !appx: {name: '*MicrosoftPCManager*', type: family}
   # Promoted third-party "suggested" installs (only present when Windows pre-installed them)

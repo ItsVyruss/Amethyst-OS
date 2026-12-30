@@ -67,18 +67,19 @@ function Set-LockScreenWallpaper {
     Function Await($WinRtTask, $ResultType) {
         $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
         $netTask = $asTask.Invoke($null, @($WinRtTask))
-        $netTask.Wait(-1) | Out-Null
+        if (-not $netTask.Wait(60000)) { throw 'Windows did not answer within 60 seconds' }
         $netTask.Result
     }
     Function AwaitAction($WinRtAction) {
         $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and !$_.IsGenericMethod })[0]
         $netTask = $asTask.Invoke($null, @($WinRtAction))
-        $netTask.Wait(-1) | Out-Null
+        if (-not $netTask.Wait(60000)) { throw 'Windows did not answer within 60 seconds' }
     }
     [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime] | Out-Null
+    try {
     $image = Await ([Windows.Storage.StorageFile]::GetFileFromPathAsync($newImagePath)) ([Windows.Storage.StorageFile])
     AwaitAction ([Windows.System.UserProfile.LockScreen]::SetImageFileAsync($image))
-    Remove-Item $newImagePath -Force
+    } finally { Remove-Item $newImagePath -Force -ErrorAction SilentlyContinue }
 }
 
 $ErrorActionPreference = 'Stop'

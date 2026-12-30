@@ -355,3 +355,14 @@ actions:
 
     # REMOVED in v1.1.0: deleting the PC Health Check folder. It is a normal MSI app (uninstall it in
     # Settings > Apps); deleting only its folder left a broken uninstall entry.
+
+    # Edge, its shortcut and removed Store apps are gone now, but Explorer still has their taskbar pins and shows
+    # them as blank icons. Take the pins out of its list (Modules\Amethyst.Taskbar.ps1). Restarts Explorer once.
+  - !status: {status: 'Removing taskbar pins of removed apps'}
+  - !powerShell:
+      command: '& .\Tweaks.ps1 -Mode Apply -Id fix-taskbar-pins; exit $LASTEXITCODE'
+      exeDir: true
+      runas: currentUserElevated
+      wait: true
+      weight: 3
+      handleExitCodes: {'!0': error}

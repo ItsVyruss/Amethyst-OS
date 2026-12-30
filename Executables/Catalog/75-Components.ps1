@@ -97,3 +97,17 @@
    Benefit = 'A clean, throw-away Windows for trying unknown programs, or this tool.'; Drawback = 'The hypervisor runs all the time.'; Compat = 'Pro, Enterprise and Education. Virtualization has to be on in the BIOS.'
    Default = 'Off.'; Source = 'https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/'
    Conflicts = @('feat-virtual-machines-off'); SettingsFrom = { New-AmFeatureSet 'Containers-DisposableClientVM' 'enabled' } }
+
+@{ Id = 'svc-app-helpers-manual'; Name = 'Helper services of other programs only on demand'; Category = 'Services'; Tier = 'Recommended'; Option = 'control'; Reversible = 'Yes'; Restart = 'Reboot'
+   Description = 'Start type manual instead of automatic for the crash reporter of Autodesk, and for the SQL Server VSS writer when no SQL Server is installed. Only services that exist on this PC.'
+   Benefit = 'One or two processes less. Autodesk CER used 27 MB and SQLWriter 2 MB on the PC they were measured on.'; Drawback = 'Autodesk may not send crash reports.'; Compat = 'Does nothing on a PC without these services. The programs themselves are not affected.'
+   Default = 'Automatic, set by the installers.'; Source = 'https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-writer-service'
+   SettingsFrom = { New-AmServiceSet @('Autodesk CER Service'; if (-not (Get-Service -Name 'MSSQL*' -ErrorAction SilentlyContinue)) { 'SQLWriter' }) 'manual' } }
+
+@{ Id = 'svc-wired-pc'; Name = 'Data usage and airplane mode services off'; Category = 'Services'; Tier = 'Advanced'; Option = 'wired-pc'; Reversible = 'Yes'; Restart = 'Reboot'
+   Description = 'Service DusmSvc (Data Usage) = disabled. RmSvc (Radio Management) = disabled as well, but only on a PC without any Wi-Fi or Bluetooth adapter.'
+   Benefit = 'Up to two processes less. They used 1.9 and 2.4 MB on the PC they were measured on, so do not expect a noticeable difference.'
+   Drawback = 'The Data usage page stays empty and data limits do not work. If you add Wi-Fi or Bluetooth later, undo this tweak, or the switches in Settings do not work.'
+   Compat = 'PCs with a network cable and no data limit.'
+   Default = 'DusmSvc automatic, RmSvc manual.'; Source = 'https://learn.microsoft.com/en-us/windows/iot/iot-enterprise/optimize/services'
+   SettingsFrom = { New-AmServiceSet @('DusmSvc'; if (-not (@(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.NdisPhysicalMedium -in 1, 8, 9, 10 }).Count + @(Get-PnpDevice -Class Bluetooth -PresentOnly -ErrorAction SilentlyContinue).Count)) { 'RmSvc' }) 'disabled' } }

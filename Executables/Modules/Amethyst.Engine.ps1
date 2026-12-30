@@ -193,11 +193,24 @@ function Dismount-AmDefaultHive {
 }
 
 # ------------------------------------------------------------------ originals + state store -----
-$script:AmOrig = @{}
-if (Test-Path $script:AmOrigFile) {
-    try { (Get-Content $script:AmOrigFile -Raw | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $script:AmOrig[$_.Name] = $_.Value } }
-    catch { Write-AmLog WARN "registry-originals.json unreadable: $($_.Exception.Message)" }
+# Reads a record file. If it is damaged, the copy from the write before (.bak) is used, and the damaged file is kept
+# under another name: starting with an empty record would lose the only way back.
+function Read-AmRecords([string]$Path) {
+    $h = @{}; if (-not (Test-Path -LiteralPath $Path)) { return $h }
+    foreach ($f in $Path, "$Path.bak") {
+        if (-not (Test-Path -LiteralPath $f)) { continue }
+        try {
+            $o = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json; if ($o -isnot [Management.Automation.PSCustomObject]) { throw 'the file is empty or cut off' }
+            foreach ($p in $o.PSObject.Properties) { $h[$p.Name] = $p.Value }
+            if ($f -ne $Path) { Copy-Item -LiteralPath $Path -Destination "$Path.damaged-$(Get-Date -Format yyyyMMdd-HHmmss)"; Copy-Item -LiteralPath $f -Destination $Path -Force; Write-AmLog WARN "$(Split-Path -Leaf $Path) was damaged; the copy from the change before is used" }
+            return $h
+        } catch { Write-AmLog WARN "$(Split-Path -Leaf $f) cannot be read: $($_.Exception.Message)"; $h = @{} }
+    }
+    Copy-Item -LiteralPath $Path -Destination "$Path.damaged-$(Get-Date -Format yyyyMMdd-HHmmss)" -ErrorAction SilentlyContinue
+    Write-AmLog FAILED "$(Split-Path -Leaf $Path) and its copy are damaged. Tweaks applied earlier can only be undone with Restore.ps1 or a restore point. The damaged file was kept."
+    return $h
 }
+$script:AmOrig = Read-AmRecords $script:AmOrigFile
 function Save-AmOriginals {
     $o = [ordered]@{}; foreach ($k in ($script:AmOrig.Keys | Sort-Object)) { $o[$k] = $script:AmOrig[$k] }
     Write-AmFileSafe $script:AmOrigFile ([pscustomobject]$o | ConvertTo-Json -Depth 5)
@@ -382,7 +395,7 @@ function Get-AmConflicts($t) {
     }
     $ids = @($t.Conflicts | Where-Object { $_ }) + @($AmTweaks | Where-Object { $_.Conflicts -contains $t.Id } | ForEach-Object { $_.Id })
     foreach ($k in @(@($t.Reg | Where-Object { $_ } | ForEach-Object { "$($_.Key)|$($_.Name)" }) + @($t.Settings | Where-Object { $_ } | ForEach-Object { "$($_.Kind)|$($_.Target)" }))) {
-        $w = @($script:AmWriters[$k.ToLower()]); $mine = @($w | Where-Object { $_[0] -eq $t.Id })
+        $w = @($script:AmWriters[$k.ToLower()] | Where-Object { $_ }); $mine = @($w | Where-Object { $_[0] -eq $t.Id })
         if ($mine.Count) { $ids += @($w | Where-Object { $_[0] -ne $t.Id -and $_[1] -ne $mine[0][1] } | ForEach-Object { $_[0] }) }
     }
     @($ids | Select-Object -Unique)
@@ -475,7 +488,7 @@ function Invoke-AmTweakApply($t) {
             $scripted = $true
             $msg = [string](& $t.Apply | Select-Object -Last 1)
             if ($msg -like 'SKIP:*') {
-                if ($done.Count -eq 0) { Write-AmLog SKIPPED "$($t.Id) - $($msg.Substring(5).Trim())"; Add-AmHistory Apply $t.Id SKIPPED $msg; return }
+                if ($done.Count -eq 0) { Write-AmLog SKIPPED "$($t.Id) - $($msg.Substring(5).Trim())"; Add-AmHistory Apply $t.Id SKIPPED $msg; Add-AmJournal -Action Apply -Id $t.Id -Component $t.Category -Stage Result -Result SKIPPED -Detail $msg; return }
                 $notes += $msg
             }
         } catch { $errs += $_.Exception.Message }
@@ -586,6 +599,23 @@ function Get-AmRuns($Rows) {
         elseif ($j.Action -eq 'Undo') { foreach ($r in @($open.Values)) { $r.Ids = @($r.Ids | Where-Object { $_ -ne $j.Id }) } }
     }
     $l = @($open.Values | Where-Object { $_.Ids.Count }); [array]::Reverse($l); $l
+}
+
+# Changes that were announced in the journal but never finished: the PC or the program stopped in the middle.
+# Pure: works on journal rows. Call it only while holding the lock, otherwise a running change looks unfinished.
+function Get-AmInterrupted($Rows) {
+    $open = [ordered]@{}
+    foreach ($j in @($Rows)) { if (-not $j.Id) { continue }; if ($j.Stage -eq 'Intent' -and $j.Action -eq 'Apply') { $open[[string]$j.Id] = $j } elseif ($j.Stage -eq 'Result' -and $open.Contains([string]$j.Id)) { $open.Remove([string]$j.Id) } }
+    @($open.Values | ForEach-Object { $_.Id })
+}
+# Finishes what an interrupted run left: a tweak that is only partly applied is put back completely.
+function Repair-AmInterrupted {
+    foreach ($id in @(Get-AmInterrupted @(Get-AmJournal 5000))) {
+        $t = $AmTweaks | Where-Object { $_.Id -eq $id } | Select-Object -First 1; $s = if ($t) { Get-AmTweakState $t } else { 'Unknown' }
+        if ($s -eq 'Partial') { Write-AmLog WARN "$id - the last change was interrupted halfway; putting it back"; Invoke-AmTweakUndo $t }
+        else { Write-AmLog WARN "$id - the last change was interrupted; state now: $s" }
+        Add-AmJournal -Action Recover -Id $id -Component $(if ($t) { $t.Category } else { '' }) -Stage Result -Result $s -After $(if ($t) { Get-AmTweakState $t } else { '' })
+    }
 }
 
 function Get-AmStatusRows {

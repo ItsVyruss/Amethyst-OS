@@ -97,6 +97,8 @@ function Show-AmMenu {
         Write-Host '   8  Export or import a configuration'
         Write-Host '   9  Tweaks we left out, and why'
         Write-Host '  10  Report as a file         to read or to send to someone who helps you'
+        Write-Host '  11  Look into an NVIDIA profile (.nip) before you import it'
+        Write-Host '  12  Rust shell               status, install, update, Win+Tab on or off'
         $a = Read-AmAnswer 'Number, or Enter to close'
         try {
             switch ($a) {
@@ -119,6 +121,9 @@ function Show-AmMenu {
                     elseif ($b -match '^i\s+(.+)$') { $x = Import-AmSelection $Matches[1].Trim('"'); foreach ($y in $x.Rejected) { Write-Host "  Left out: $($y.Id) ($($y.Why))" -ForegroundColor Yellow }; Reset-AmCounts; [void](Invoke-AmConfirmed @($x.Ids | ForEach-Object { Get-AmTweak $_ })) } }
                 '9' { Write-AmGuide; [void](Read-AmAnswer 'Enter = back') }
                 '10' { Write-Host '  Reading, this takes a moment...'; Write-Host "  Written: $(Save-AmReport)" }
+                '11' { $f = Read-AmAnswer 'Path of the .nip file, or Enter = back'; if ($f) { Write-AmNip $f.Trim('"') } }
+                '12' { Write-AmTitle 'Rust shell (WinRust)'; Write-AmWinRustStatus; Show-AmTweakList 'Rust shell' @($AmTweaks | Where-Object Category -eq 'Rust shell')
+                    if ((Get-AmWinRustVersion) -and (Read-AmAnswer 'u = look for an update of WinRust, Enter = back') -eq 'u') { Write-Host "  $((Update-AmWinRust) -replace '^SKIP:\s*', '')" } }
                 default { Write-Host '  Not understood.' }
             }
         } catch { Write-Host "  $($_.Exception.Message)" -ForegroundColor Yellow }
@@ -130,7 +135,9 @@ function Write-AmGuide([string]$Id) {
 function Get-AmAppliedIds { @($AmTweaks | Where-Object { $_.Tier -notin 'Retired', 'Experimental' -and $_.Reversible -ne 'No' -and $_.Category -ne 'Repair' -and -not (Get-AmSupport $_) -and (Get-AmTweakState $_) -eq 'Applied' } | ForEach-Object { $_.Id }) }
 function Invoke-AmReturn([string]$Name, [switch]$Yes) {
     $plan = @(Get-AmReturnPlan (Read-AmSnapshot $Name) (New-AmSnapshot)); if (-not $plan.Count) { Write-Host '  All tweaks are already as in the snapshot.'; return }
-    foreach ($p in $plan) { Write-Host ('  {0,-6} {1}' -f $p.Action, $p.Id) }
+    foreach ($p in $plan) { Write-Host ('  {0,-8} {1}' -f $p.Action, $p.Id) }
+    if (@($plan | Where-Object Action -eq 'by hand').Count) { Write-Host "  By hand: these were only partly set in the snapshot. See their values with: Tweaks.ps1 -Mode Compare -Name `"$Name`"" -ForegroundColor Yellow }
+    $plan = @($plan | Where-Object Action -ne 'by hand'); if (-not $plan.Count) { return }
     if (-not $Yes -and (Read-AmAnswer "Change $($plan.Count) tweak(s)? Type Y") -notmatch '^(y|yes)$') { Write-Host '  Nothing was changed.'; return }
     $undo = @($plan | Where-Object Action -eq 'undo'); [array]::Reverse($undo); foreach ($p in $undo) { Invoke-AmTweakUndo (Get-AmTweak $p.Id) }
     foreach ($t in @((Resolve-AmSelection @($plan | Where-Object Action -eq 'apply' | ForEach-Object { Get-AmTweak $_.Id })).Apply)) { Invoke-AmTweakApply $t }

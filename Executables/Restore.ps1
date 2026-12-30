@@ -28,6 +28,13 @@ if (-not $BackupDir) { $BackupDir = $script:AmOriginalDir }
 if (-not (Test-Path (Join-Path $BackupDir 'services.csv'))) { Write-AmLog FAILED "No backup in $BackupDir"; exit 1 }
 Write-AmLog INFO "Restoring from $BackupDir"
 
+# ---- Rust shell: first, because its installer puts services and settings back that are restored below -------
+$tw = Join-Path $PSScriptRoot 'Tweaks.ps1'
+if (Test-Path (Join-Path $script:AmBackupRoot 'Tweaks\state\shell-winrust\state.json')) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $tw -Mode Undo -Id shell-winrust
+    if ($LASTEXITCODE -eq 0) { Write-AmLog APPLIED 'WinRust removed, File Explorer is the shell again' } else { Write-AmLog FAILED 'WinRust could not be removed completely (details in Amethyst-Apply.log)' }
+}
+
 # ---- Services ---------------------------------------------------------------------------------
 $managed = foreach ($g in $AmServiceGroups.Values) { $g.Keys }
 foreach ($row in Import-Csv (Join-Path $BackupDir 'services.csv')) {
@@ -137,14 +144,18 @@ if (Test-Path $vj) {
         if ($txt -match '=\s*(\d)') { & fsutil.exe behavior set $b $Matches[1] | Out-Null; Write-AmLog APPLIED "fsutil $b -> $($Matches[1])" }
     }
     $cvKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    # Only a value that Amethyst wrote is put back. Otherwise the version name from before a Windows feature
+    # update (24H2) would replace the present one, or an owner name you entered since would be lost.
+    $nowCv = Get-ItemProperty $cvKey
     foreach ($n in 'RegisteredOwner','RegisteredOrganization','EditionSubVersion','DisplayVersion') {
-        if ($null -ne $v.$n) { Set-ItemProperty -Path $cvKey -Name $n -Value $v.$n -ErrorAction SilentlyContinue; Write-AmLog APPLIED "$n -> '$($v.$n)'" }
+        if ($null -ne $v.$n -and [string]$nowCv.$n -like 'Amethyst*') { Set-ItemProperty -Path $cvKey -Name $n -Value $v.$n -ErrorAction SilentlyContinue; Write-AmLog APPLIED "$n -> '$($v.$n)'" }
     }
     if ($null -ne $v.SvcHostSplitThresholdInKB) {
         Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control' -Name SvcHostSplitThresholdInKB -Value ([uint32]$v.SvcHostSplitThresholdInKB) -Type DWord -ErrorAction SilentlyContinue
         Write-AmLog APPLIED "SvcHostSplitThresholdInKB -> $($v.SvcHostSplitThresholdInKB)"
     }
-    if ($v.SystemVolumeLabel -ne $null) {
+    $label = (Get-Volume -DriveLetter $env:SystemDrive.TrimEnd(':') -ErrorAction SilentlyContinue).FileSystemLabel
+    if ($null -ne $v.SystemVolumeLabel -and [string]$label -like 'Amethyst*') {   # builds before v1.1.0 set it
         try { Set-Volume -DriveLetter $env:SystemDrive.TrimEnd(':') -NewFileSystemLabel $v.SystemVolumeLabel -ErrorAction Stop; Write-AmLog APPLIED "Volume label -> '$($v.SystemVolumeLabel)'" } catch { Write-AmLog FAILED "Volume label: $_" }
     }
     if ($v.ComputerName -and $v.ComputerName -ne $env:COMPUTERNAME) {

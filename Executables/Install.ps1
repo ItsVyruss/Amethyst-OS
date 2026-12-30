@@ -25,6 +25,10 @@ param(
     [int[]]$SuccessCodes = @(0),
     [int]$TimeoutMinutes = 15,
     [string]$RequireSigner,
+    # The checksum the file must have (a fixed version). Without it, the one published with the release is used.
+    [string]$Sha256,
+    # Stops after all checks. The verified file is AmethystBackup\Downloads\<Name>.exe.
+    [switch]$DownloadOnly,
     # Installed program: skipped when its version is the release's version or newer.
     [string]$InstalledFile
 )
@@ -96,6 +100,9 @@ function Test-AmDownload([string]$Path, [string]$Sha256) {
     }
 }
 
+# The publisher has to be the organisation (O=) of the certificate, from its first letter on.
+function Test-AmSigner([string]$Subject, [string]$Publisher) { $Subject -match ('(^|,\s*)O="?' + [regex]::Escape($Publisher) + '(?=[",]|$)') }
+
 function Save-AmDownload([string]$Address, [string]$Path, [string]$Sha256) {
     $part = "$Path.part"
     Remove-Item -LiteralPath $part, $Path -Force -ErrorAction SilentlyContinue
@@ -144,6 +151,11 @@ try {
         }
     } elseif (-not $Url) { throw 'Specify -Url, -GitHubRepo or -GitLabProject' }
 
+    if ($Sha256) {
+        if ($Sha256 -notmatch '^[0-9a-fA-F]{64}$') { throw 'the expected checksum is not a SHA-256' }
+        if ($sha -and $sha -ne $Sha256) { throw 'the published checksum differs from the expected one' }
+        $sha = $Sha256
+    }
     if (-not $sha -and -not $RequireSigner) { throw "No published checksum for $Url and no required publisher: it cannot be verified, so it is not installed" }
 
     # ---- 2. Already installed? ---------------------------------------------------------------------
@@ -160,8 +172,11 @@ try {
     }
 
     # ---- 3. Download and verify ----------------------------------------------------------------------
-    $dir = Join-Path $env:SystemRoot 'Temp\Amethyst'
+    # Not a Temp folder: there another program without administrator rights could prepare the folder and swap
+    # the file between the check and the start. Backup.ps1 made AmethystBackup writable for administrators only.
+    $dir = Join-Path $script:AmBackupRoot 'Downloads'
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    if ((Get-Item -LiteralPath $dir -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "$dir is a link to another folder. Delete it and try again." }
     $file = Join-Path $dir (($Name -replace '[^\w.-]', '_') + '.exe')
     $free = (New-Object IO.DriveInfo($env:SystemDrive)).AvailableFreeSpace
     if ($free -lt 1GB) { throw ('Only {0:N0} MB free on {1}: at least 1 GB is needed to download and install' -f ($free / 1MB), $env:SystemDrive) }
@@ -176,9 +191,11 @@ try {
     $sig = Get-AuthenticodeSignature -LiteralPath $file
     Write-AmLog INFO "Signature: $($sig.Status) $($sig.SignerCertificate.Subject)"
     if ($sig.Status -eq 'HashMismatch') { throw 'The file was changed after it was signed. Not running it.' }
-    if ($RequireSigner -and ($sig.Status -ne 'Valid' -or [string]$sig.SignerCertificate.Subject -notlike "*$RequireSigner*")) {
+    if ($RequireSigner -and ($sig.Status -ne 'Valid' -or -not (Test-AmSigner ([string]$sig.SignerCertificate.Subject) $RequireSigner))) {
         throw "Signature check failed (status $($sig.Status), signer '$($sig.SignerCertificate.Subject)', expected '$RequireSigner'). Not running it."
     }
+
+    if ($DownloadOnly) { Write-AmLog APPLIED "$Name is downloaded and verified"; exit (Complete-AmRun) }
 
     # ---- 4. Install ------------------------------------------------------------------------------------
     $p = if ($Arguments) { Start-Process -FilePath $file -ArgumentList $Arguments -PassThru } else { Start-Process -FilePath $file -PassThru }

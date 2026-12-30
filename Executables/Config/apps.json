@@ -1,0 +1,385 @@
+{
+ "about": "Store apps that the playbook removes (Configuration\\tasks\\appx.yml) and what that means. None of them is needed by the Store, Xbox, Windows Update or recovery. The apps of your PC before the first change: C:\\AmethystBackup\\Original\\apps.csv.",
+ "apps": [
+  {
+   "package": "*Clipchamp*",
+   "purpose": "Video editor",
+   "again": "From the Microsoft Store.",
+   "consequence": "Local project files of Clipchamp are removed with it.",
+   "option": ""
+  },
+  {
+   "package": "*Disney*",
+   "purpose": "Preinstalled streaming app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*FeedbackHub*",
+   "purpose": "Sends feedback to Microsoft",
+   "again": "From the Microsoft Store.",
+   "consequence": "Win+F does nothing.",
+   "option": ""
+  },
+  {
+   "package": "*Getstarted*",
+   "purpose": "Windows tips",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.MicrosoftOfficeHub*",
+   "purpose": "Microsoft 365 start page and advertising",
+   "again": "From the Microsoft Store.",
+   "consequence": "Installed Office programs stay.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.MicrosoftSolitaireCollection*",
+   "purpose": "Card games with advertising",
+   "again": "From the Microsoft Store.",
+   "consequence": "Local game progress without a Microsoft account is lost.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.ZuneVideo*",
+   "purpose": "Movies & TV",
+   "again": "From the Microsoft Store.",
+   "consequence": "Videos open in Media Player, which stays.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.Messaging*",
+   "purpose": "Old text message app",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.OneConnect*",
+   "purpose": "Paid Wi-Fi and mobile plans",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Mobile plans of PCs with a SIM card are managed in Settings.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.People*",
+   "purpose": "Old contacts app",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Contacts of a Microsoft account stay online.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.Todos*",
+   "purpose": "Microsoft To Do",
+   "again": "From the Microsoft Store.",
+   "consequence": "The lists stay in the Microsoft account.",
+   "option": ""
+  },
+  {
+   "package": "*MicrosoftTeams*",
+   "purpose": "Teams (old, personal)",
+   "again": "From the Microsoft Store.",
+   "consequence": "Teams for work installed by a company is a different program.",
+   "option": ""
+  },
+  {
+   "package": "*MSTeams*",
+   "purpose": "Teams (new)",
+   "again": "From https://www.microsoft.com/microsoft-teams/download-app or the Microsoft Store.",
+   "consequence": "Meetings open in the browser.",
+   "option": ""
+  },
+  {
+   "package": "*OneNote*",
+   "purpose": "OneNote for Windows 10",
+   "again": "Replaced by the OneNote desktop program, from the Microsoft Store.",
+   "consequence": "Notebooks stay in OneDrive.",
+   "option": ""
+  },
+  {
+   "package": "*OutlookForWindows*",
+   "purpose": "New Outlook",
+   "again": "From the Microsoft Store.",
+   "consequence": "Mail links ask for another mail program. The mail stays online.",
+   "option": ""
+  },
+  {
+   "package": "*PowerAutomate*",
+   "purpose": "Desktop automation",
+   "again": "From the Microsoft Store.",
+   "consequence": "Flows stay in the Microsoft account.",
+   "option": ""
+  },
+  {
+   "package": "*SkypeApp*",
+   "purpose": "Skype",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Microsoft closed Skype in May 2025.",
+   "option": ""
+  },
+  {
+   "package": "*Sway*",
+   "purpose": "Presentations",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*Wallet*",
+   "purpose": "Microsoft Pay",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*WindowsMaps*",
+   "purpose": "Maps",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Links of the type bingmaps: open nothing. The service MapsBroker is switched off with it.",
+   "option": ""
+  },
+  {
+   "package": "*YourPhone*",
+   "purpose": "Phone Link",
+   "again": "From the Microsoft Store.",
+   "consequence": "Phone Link does not work until it is installed again.",
+   "option": ""
+  },
+  {
+   "package": "*AdobeExpress*",
+   "purpose": "Preinstalled Adobe app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*LinkedIn*",
+   "purpose": "Preinstalled LinkedIn app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.BingNews*",
+   "purpose": "News",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*Microsoft.BingWeather*",
+   "purpose": "Weather",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "microsoft.windowscommunicationsapps*",
+   "purpose": "Mail and Calendar",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Microsoft ended Mail and Calendar at the end of 2024. The mail stays online.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.BingFinance*",
+   "purpose": "Money",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.BingSports*",
+   "purpose": "Sports",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.BingTravel*",
+   "purpose": "Travel",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.BingFoodAndDrink*",
+   "purpose": "Recipes",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.BingHealthAndFitness*",
+   "purpose": "Health",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.BingTranslator*",
+   "purpose": "Translator",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.News*",
+   "purpose": "News (other package name)",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.MixedReality.Portal*",
+   "purpose": "Windows Mixed Reality",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Not part of Windows 11 24H2 and later; the headsets do not work there any more.",
+   "option": ""
+  },
+  {
+   "package": "Microsoft.Edge.GameAssist*",
+   "purpose": "Edge inside the Game Bar",
+   "again": "Comes with Microsoft Edge.",
+   "consequence": "The Game Bar itself stays.",
+   "option": ""
+  },
+  {
+   "package": "*MicrosoftPCManager*",
+   "purpose": "Microsoft PC Manager",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*king.com*",
+   "purpose": "Preinstalled games",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*CandyCrush*",
+   "purpose": "Preinstalled games",
+   "again": "From the Microsoft Store.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": ""
+  },
+  {
+   "package": "*Facebook*",
+   "purpose": "Preinstalled app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Also removes a copy you installed from the Store.",
+   "option": ""
+  },
+  {
+   "package": "*Instagram*",
+   "purpose": "Preinstalled app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Also removes a copy you installed from the Store.",
+   "option": ""
+  },
+  {
+   "package": "*TikTok*",
+   "purpose": "Preinstalled app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Also removes a copy you installed from the Store.",
+   "option": ""
+  },
+  {
+   "package": "*AmazonVideo.PrimeVideo*",
+   "purpose": "Preinstalled app",
+   "again": "From the Microsoft Store.",
+   "consequence": "Also removes a copy you installed from the Store. Downloaded videos are lost.",
+   "option": ""
+  },
+  {
+   "package": "MicrosoftWindows.Client.WebExperience*",
+   "purpose": "Widgets",
+   "again": "As \"Windows Web Experience Pack\" from the Microsoft Store.",
+   "consequence": "Win+W does nothing.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "MicrosoftWindows.CrossDevice*",
+   "purpose": "Connection to a phone (part of Phone Link)",
+   "again": "As \"Cross Device Experience Host\" from the Microsoft Store.",
+   "consequence": "Phone as a drive in File Explorer and as a camera do not work.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "Microsoft.Copilot*",
+   "purpose": "Copilot app",
+   "again": "From the Microsoft Store.",
+   "consequence": "The Copilot key opens search.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "Microsoft.Windows.Ai.Copilot.Provider*",
+   "purpose": "Old Copilot starter",
+   "again": "Replaced by the Copilot app.",
+   "consequence": "Nothing in Windows needs it.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "Microsoft.BingSearch*",
+   "purpose": "Web results in search",
+   "again": "Comes back with Windows updates.",
+   "consequence": "Search shows no web results.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "Microsoft.Windows.DevHome*",
+   "purpose": "Dev Home",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Discontinued by Microsoft in 2025.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "MicrosoftCorporationII.MicrosoftFamily*",
+   "purpose": "Family Safety",
+   "again": "From the Microsoft Store.",
+   "consequence": "The rules of the family group are managed on the web site.",
+   "option": "remove-background-apps"
+  },
+  {
+   "package": "Microsoft.549981C3F5F10*",
+   "purpose": "Cortana",
+   "again": "No longer offered by Microsoft. It cannot be installed again, and its online service has ended or it was replaced.",
+   "consequence": "Microsoft ended Cortana in Windows in 2023.",
+   "option": "remove-background-apps"
+  }
+ ],
+ "kept": [
+  {
+   "package": "Microsoft.WindowsStore, StorePurchaseApp, DesktopAppInstaller",
+   "why": "Store, purchases, winget"
+  },
+  {
+   "package": "Microsoft.GamingServices, Xbox*",
+   "why": "Game Pass, sign-in in games, Game Bar"
+  },
+  {
+   "package": "Microsoft.SecHealthUI",
+   "why": "Windows Security"
+  },
+  {
+   "package": "VCLibs, UI.Xaml, NET.Native, WindowsAppRuntime",
+   "why": "Shared parts that other apps need"
+  },
+  {
+   "package": "Microsoft.AAD.BrokerPlugin, AccountsControl",
+   "why": "Microsoft account and work account sign-in"
+  },
+  {
+   "package": "HEIF, HEVC, VP9, AV1, WebP, RAW extensions",
+   "why": "Photo and video formats"
+  },
+  {
+   "package": "Microsoft.Microsoft3DViewer, Microsoft.Print3D",
+   "why": "Still work and cannot be installed again"
+  }
+ ]
+}

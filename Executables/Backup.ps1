@@ -153,8 +153,14 @@ if ($dir -eq $script:AmOriginalDir) {
     } catch { Write-AmLog FAILED "Offline rollback preparation failed: $_"; $critical = $true }
 }
 
+# Removed Store apps cannot be put back by a script. The list says which ones there were, to get them from the Store again.
+try {
+    Get-AppxPackage -AllUsers -ErrorAction Stop | Where-Object { -not $_.IsFramework } | Sort-Object Name | Select-Object Name, Version, PackageFamilyName, NonRemovable | Export-Csv -Path (Join-Path $dir 'apps.csv') -NoTypeInformation -Encoding UTF8
+    Write-AmLog APPLIED 'List of the installed Store apps saved'
+} catch { Write-AmLog WARN "List of Store apps failed: $_" }
+
 # Ship the restore tooling next to the backup so it works without the playbook files
-foreach ($f in 'Restore.ps1','Common.ps1','ServiceList.ps1','Measure.ps1','Tweaks.ps1','TweakCatalog.ps1','Amethyst-Tweaks.cmd','RestorePoint-Diag.ps1','SelfTest.ps1') {
+foreach ($f in 'Restore.ps1','Common.ps1','ServiceList.ps1','Measure.ps1','Tweaks.ps1','TweakCatalog.ps1','Amethyst-Tweaks.cmd','RestorePoint-Diag.ps1','SelfTest.ps1','Install.ps1') {
     Copy-Item -Path (Join-Path $PSScriptRoot $f) -Destination $script:AmBackupRoot -Force -ErrorAction SilentlyContinue
 }
 foreach ($d in 'Modules','Catalog','Config') {
@@ -162,6 +168,12 @@ foreach ($d in 'Modules','Catalog','Config') {
     Get-ChildItem -LiteralPath $to -File | Remove-Item -Force -ErrorAction SilentlyContinue
     Copy-Item -Path (Join-Path $PSScriptRoot "$d\*") -Destination $to -Force -ErrorAction SilentlyContinue
 }
+# Without these files nothing could be undone later: compare every copy with its source.
+$lost = @(foreach ($s in @('Restore.ps1','Common.ps1','ServiceList.ps1','Tweaks.ps1','TweakCatalog.ps1','Amethyst-Tweaks.cmd','Install.ps1') + @(foreach ($d in 'Modules','Catalog','Config') { Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot $d) -File | ForEach-Object { "$d\$($_.Name)" } })) {
+    $to = Join-Path $script:AmBackupRoot $s
+    if (-not (Test-Path -LiteralPath $to) -or (Get-FileHash -LiteralPath $to).Hash -ne (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $s)).Hash) { $s }
+})
+if ($lost.Count) { Write-AmLog FAILED "The undo tools could not be copied: $($lost -join ', ')"; $critical = $true } else { Write-AmLog APPLIED 'Undo tools copied and compared' }
 # Scripts in this folder are started as administrator, but folders in C:\ can be changed by every user of the
 # PC by default. Only administrators may change it from now on; everyone can still read it. (Well-known SIDs:
 # S-1-5-32-544 Administrators, S-1-5-18 SYSTEM, S-1-5-32-545 Users.)
@@ -170,6 +182,8 @@ try {
     $o = & icacls.exe $script:AmBackupRoot /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' /Q 2>&1
     if ($LASTEXITCODE -ne 0) { throw "$o" }
     & icacls.exe "$script:AmBackupRoot\*" /reset /T /C /Q 2>&1 | Out-Null
+    $eb = Join-Path $script:AmBackupRoot 'EdgeBookmarks'   # personal: not readable for other accounts
+    if (Test-Path -LiteralPath $eb) { & icacls.exe $eb /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' /Q 2>&1 | Out-Null }
     Write-AmLog APPLIED "Only administrators can change $script:AmBackupRoot"
 } catch { Write-AmLog WARN "Could not protect $script:AmBackupRoot from changes by other users: $($_.Exception.Message)" }
 
